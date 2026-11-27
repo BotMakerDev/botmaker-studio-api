@@ -259,14 +259,18 @@ class ManagedValuesTest {
                 .in(TestValue.Holder.ACTIVITIES).because("Mine.");
         ManagedClasses<Sheet> classes = ManagedValue.openSet(TestValue.Id.ENUM_SET).ofClasses(Sheet.class)
                 .fields(Cell.class, ManagedValuesTest::cell).setup(Sheet::setup).in(TestValue.Holder.SHEETS).because("Mine.");
+        ManagedOpenSet.OfRecords records = ManagedValue.openSet(TestValue.Id.SET).ofRecords()
+                .in(TestValue.Holder.SET).because("Mine.");
 
-        assertEquals(List.of("method", "param", "constants", "enum", "enums", "classes"),
-                java.util.stream.Stream.of(method, param, constants, anEnum, enums, classes)
+        assertEquals(List.of("method", "param", "constants", "enum", "enums", "classes", "records"),
+                java.util.stream.Stream.of(method, param, constants, anEnum, enums, classes, records)
                         .map(ManagedValuesTest::shapeOf).toList());
         assertEquals("", method.initial());
         assertEquals(boolean.class, param.form());
         assertFalse(classes.isReferredByName());
         assertEquals(Cell.class, classes.fieldType());
+        assertEquals(Record.class, records.type());
+        assertFalse(records.isReferredByName(), "a record is named by its accessors, never by reference");
     }
 
     private static String shapeOf(ManagedValue<?> value) {
@@ -277,6 +281,7 @@ class ManagedValuesTest {
             case ManagedOpenSet.OneEnum<?> _ -> "enum";
             case ManagedOpenSet.EnumGroups<?> _ -> "enums";
             case ManagedClasses<?> _ -> "classes";
+            case ManagedOpenSet.OfRecords _ -> "records";
         };
     }
 

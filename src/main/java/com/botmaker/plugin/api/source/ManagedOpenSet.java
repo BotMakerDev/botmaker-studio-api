@@ -17,7 +17,7 @@ import java.util.function.Function;
  * (2026-10-22): by binding, a class of a set of classes with its constant. Declared with {@link ManagedValue#openSet}, whose next step picks what a member is:
  *
  * <table>
- *   <caption>The four kinds of open set</caption>
+ *   <caption>The five kinds of open set</caption>
  *   <tr><th>Step</th><th>You get</th><th>The bot's class</th><th>A member</th></tr>
  *   <tr><td>{@link Steps#of of}</td><td>{@link OfConstants}</td>
  *       <td>{@code class Pictures { static final ImageTemplate CLOSE = …; }}</td>
@@ -31,6 +31,9 @@ import java.util.function.Function;
  *   <tr><td>{@link Steps#ofClasses ofClasses}</td><td>{@link ManagedClasses}</td>
  *       <td>{@code class Screens { static final class Market extends Screen { … } static final Market MARKET … }}</td>
  *       <td>a class with one instance, whose fields other values name: {@code Screens.MARKET.beerBuy}</td></tr>
+ *   <tr><td>{@link Steps#ofRecords ofRecords}</td><td>{@link OfRecords}</td>
+ *       <td>{@code class Shapes { record RecentApp(String name) {} }}</td>
+ *       <td>a record, data only, whose accessors other values name: {@code Shapes.RecentApp::name}</td></tr>
  * </table>
  *
  * <p>{@link #type()} is the class of each member. The host adds, renames and removes members through
@@ -39,7 +42,8 @@ import java.util.function.Function;
  * @param <T> the class of each member
  */
 public abstract sealed class ManagedOpenSet<T> extends ManagedValue<T>
-        permits ManagedOpenSet.OfConstants, ManagedOpenSet.OneEnum, ManagedOpenSet.EnumGroups, ManagedClasses {
+        permits ManagedOpenSet.OfConstants, ManagedOpenSet.OneEnum, ManagedOpenSet.EnumGroups, ManagedClasses,
+        ManagedOpenSet.OfRecords {
 
     private final Ref.Of1<String, ? extends T> referred;
 
@@ -164,6 +168,19 @@ public abstract sealed class ManagedOpenSet<T> extends ManagedValue<T>
     }
 
     /**
+     * Records nested in the holder class, data only, each a member by its simple name:
+     * {@code public final class Shapes { public record RecentApp(String name, String lastOpened) {} }}. The host lists
+     * them with their components ({@link PluginValues#records}) and declares one ({@link PluginValues#addRecord});
+     * a record has no value of its own to read, so {@link #type()} is {@link Record}.
+     */
+    public static final class OfRecords extends ManagedOpenSet<Record> {
+
+        private OfRecords(Key key, String holder, String reason) {
+            super(key, holder, Record.class, null, reason);
+        }
+    }
+
+    /**
      * After {@link ManagedValue#openSet}: what each member is.
      *
      * @param <H> the holder enum the id enum names
@@ -281,6 +298,27 @@ public abstract sealed class ManagedOpenSet<T> extends ManagedValue<T>
                         + element.getName() + " must be a class that is not final");
             }
             return new ManagedClasses.FieldsStep<>(key, element);
+        }
+
+        /**
+         * Records of the bot's own <b>nested in the holder class</b>, data only — a set of the shapes the bot reads
+         * rows into (2026-11-27):
+         *
+         * <pre>{@code
+         * @SdkValue(SdkValue.Id.SHAPES)
+         * public final class Shapes {
+         *     public record RecentApp(String name, List<Badge> badges) {}
+         *     public record Badge(String label) {}
+         * }
+         * }</pre>
+         *
+         * <p>For a set whose members are types the plugin's values name by method reference
+         * ({@code Shapes.RecentApp::name}), not values of their own. A component holds a JDK class or another record
+         * of the set, alone or as a {@code List}. The host lists the records ({@link PluginValues#records}) and
+         * declares one ({@link PluginValues#addRecord}); the holder is created as an empty {@code public final class}.
+         */
+        public HolderStep<OfRecords, H> ofRecords() {
+            return new HolderStep<>(key, holder -> reason -> new OfRecords(key, holder, reason));
         }
 
         private void requireInterface(Class<?> element) {

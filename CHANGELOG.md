@@ -15,6 +15,19 @@ be read against it:** a plugin's compiled `.class` files cannot be rewritten by 
 that an already-built plugin cannot survive is a **major** change, and one that only a Studio major release
 is allowed to make. Additions arrive as `default` methods.
 
+## [Unreleased]
+
+### Added
+
+- A set of records (2026-11-27, compatible): `ManagedValue.openSet(id).ofRecords().in(holder)` declares a class of
+  records nested in it, data only (`Shapes { record RecentApp(String name, List<Badge> badges) {} }`), as
+  `ManagedOpenSet.OfRecords`. `PluginValues.records(set)` lists each record with its components and
+  `PluginValues.addRecord(set, name, components)` declares one; a `PluginValues.Component` holds a JDK class
+  (`Component.of("name", String.class)`) or another record of the set (`Component.ofRecord("badges", "Badge")`),
+  alone or `listed()`. A record with a component no `Component` says is not listed. A plugin built earlier whose
+  exhaustive `switch` over every kind of `ManagedOpenSet` meets the SDK's `Shapes` throws `MatchException`: give such
+  a switch a `default` (japicmp sees no break, as with `ManagedClasses`, 2026-10-16).
+
 ## [0.21.0] — 2026-11-27
 
 ### Added

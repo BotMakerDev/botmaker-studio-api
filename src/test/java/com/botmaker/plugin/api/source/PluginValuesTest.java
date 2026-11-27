@@ -16,6 +16,7 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -78,6 +79,29 @@ class PluginValuesTest {
         Ref.Of1<String, Integer> parse = Integer::parseInt;
         assertEquals(Optional.of(PluginValues.NO_SOURCE_TREE),
                 PluginValues.NONE.appendCall("Bot::body", parse, PluginValues.Argument.value("1")));
+    }
+
+    @Test
+    void aRecordsComponentIsAJdkClassOrARecordOfItsSetAloneOrListed() {
+        PluginValues.Component name = PluginValues.Component.of("name", String.class);
+        assertEquals("java.lang.String", name.type());
+        assertFalse(name.isRecord());
+        assertFalse(name.isList());
+        PluginValues.Component badges = PluginValues.Component.ofRecord("badges", "Badge").listed();
+        assertEquals("Badge", badges.type());
+        assertTrue(badges.isRecord());
+        assertTrue(badges.isList());
+        assertEquals("List<Badge> badges", badges.toString());
+        assertEquals(PluginValues.Component.ofRecord("badges", "Badge").listed(), badges);
+        assertNotEquals(PluginValues.Component.ofRecord("badges", "Badge"), badges);
+        assertThrows(IllegalArgumentException.class, () -> PluginValues.Component.of("n", int.class));
+        assertThrows(IllegalArgumentException.class, () -> PluginValues.Component.of("n", PluginValuesTest.class),
+                "a plugin's class is no class a bot names without it");
+        assertThrows(IllegalArgumentException.class, () -> PluginValues.Component.ofRecord(" ", "Badge"));
+        assertEquals("RecentApp", PluginValues.RecordOf.of("RecentApp", List.of(name)).name());
+        assertEquals(List.of(), PluginValues.NONE.records(NAMES));
+        assertEquals(Optional.of(PluginValues.NO_SOURCE_TREE),
+                PluginValues.NONE.addRecord(NAMES, "RecentApp", List.of(name)));
     }
 
     @Test

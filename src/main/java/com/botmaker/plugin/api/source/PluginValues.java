@@ -339,6 +339,164 @@ public interface PluginValues {
         return Optional.of(NO_SOURCE_TREE);
     }
 
+    // ── a set of records ────────────────────────────────────────────────────────────────────────────────
+    //
+    // A ManagedValue.openSet(…).ofRecords() holder is a class of records nested in it, data only:
+    // Shapes { public record RecentApp(String name, List<Badge> badges) {} public record Badge(String label) {} }.
+    // A record is a member by its simple name (2026-11-27): records(set) lists each with its components, and
+    // addRecord declares one. Nothing reads or writes a record's body: it has none.
+
+    /**
+     * One component of a record of a set of records ({@link ManagedOpenSet.OfRecords}): its name and what it holds,
+     * a JDK class or another record of the same set, alone or as a {@code List} of it. A value, compared by its
+     * parts; a type crosses as its binary name ({@code java.lang.String}) or the record's simple name, never as a
+     * class the host loads.
+     */
+    final class Component {
+
+        private final String name;
+        private final String type;
+        private final boolean ofSet;
+        private final boolean list;
+
+        private Component(String name, String type, boolean ofSet, boolean list) {
+            if (name == null || name.isBlank()) throw new IllegalArgumentException("a component needs a name");
+            if (type == null || type.isBlank()) throw new IllegalArgumentException(name + ": no type");
+            this.name = name.strip();
+            this.type = type.strip();
+            this.ofSet = ofSet;
+            this.list = list;
+        }
+
+        /**
+         * A component holding a JDK class: {@code Component.of("name", String.class)} is {@code String name}.
+         *
+         * @throws IllegalArgumentException when {@code type} is missing, primitive, an array, generic (a list is
+         *                                  {@link #listed()}) or no {@code java.} class (a bot names it with no plugin)
+         */
+        public static Component of(String name, Class<?> type) {
+            if (type == null || type.isPrimitive() || type.isArray() || type.getTypeParameters().length > 0
+                    || !type.getName().startsWith("java.")) {
+                throw new IllegalArgumentException(name + ": a component holds a JDK class or a record of its set, "
+                        + "not " + (type == null ? "nothing" : type.getName()));
+            }
+            return new Component(name, type.getName(), false, false);
+        }
+
+        /** A component holding another record of the same set, by its simple name: {@code Badge badge}. */
+        public static Component ofRecord(String name, String record) {
+            return new Component(name, record, true, false);
+        }
+
+        /** This component as a {@code List} of what it holds: {@code List<Badge> badges}. */
+        public Component listed() {
+            return new Component(name, type, ofSet, true);
+        }
+
+        /** The component's name, {@code badges}. */
+        public String name() {
+            return name;
+        }
+
+        /** The binary name of its JDK class, {@code java.lang.String}, or the simple name of its record. */
+        public String type() {
+            return type;
+        }
+
+        /** Whether it holds a record of the same set ({@link #type()} is that record's simple name). */
+        public boolean isRecord() {
+            return ofSet;
+        }
+
+        /** Whether it holds a {@code List} of its type. */
+        public boolean isList() {
+            return list;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Component that && name.equals(that.name) && type.equals(that.type)
+                    && ofSet == that.ofSet && list == that.list;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(name, type, ofSet, list);
+        }
+
+        /** {@code List<Badge> badges}, {@code java.lang.String name}: for a message, never parsed. */
+        @Override
+        public String toString() {
+            return (list ? "List<" + type + ">" : type) + " " + name;
+        }
+    }
+
+    /**
+     * A record of a set of records as the bot declares it: its simple name and its components in order. Built by the
+     * host ({@link #records}), which says only a record whose every component it can say.
+     */
+    final class RecordOf {
+
+        private final String name;
+        private final List<Component> components;
+
+        private RecordOf(String name, List<Component> components) {
+            this.name = Objects.requireNonNull(name, "name");
+            this.components = List.copyOf(components);
+        }
+
+        /** The record {@code name} with {@code components}, as a host read it. */
+        public static RecordOf of(String name, List<Component> components) {
+            return new RecordOf(name, components);
+        }
+
+        /** Its simple name, {@code RecentApp}. */
+        public String name() {
+            return name;
+        }
+
+        /** Its components, in the order they are declared. */
+        public List<Component> components() {
+            return components;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof RecordOf that && name.equals(that.name) && components.equals(that.components);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(name, components);
+        }
+
+        @Override
+        public String toString() {
+            return name + components;
+        }
+    }
+
+    /**
+     * The records the set of records {@code set} holds, in the order they are written, each with its components.
+     * Empty when the set is not of records or the project has no class marked with it. A record with a component
+     * no {@link Component} can say (a primitive, a class of the bot, a raw {@code List}) is left out whole, so a
+     * record listed here is the whole record; its name is still taken for {@link #addRecord}.
+     */
+    default List<RecordOf> records(ManagedValue<?> set) {
+        return List.of();
+    }
+
+    /**
+     * Declares {@code public record <name>(<components>) {}} after the set's last record, a {@code List} component
+     * as {@code java.util.List} of its type. Refused when the set is not of records, {@code name} is not a Java
+     * name or is taken, there is no component, two have one name, or one names a record the set lacks.
+     *
+     * @return empty on success, else the sentence to show
+     */
+    default Optional<String> addRecord(ManagedValue<?> set, String name, List<Component> components) {
+        return Optional.of(NO_SOURCE_TREE);
+    }
+
     // ── the bot's methods ───────────────────────────────────────────────────────────────────────────────
 
     /**
