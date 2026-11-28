@@ -103,6 +103,15 @@ public interface RunChannel {
     }
 
     /**
+     * Tells the person running the bot what the run waits on them for, in the plugin's words ("Approve the sign-in on
+     * your phone: 64"), where they look (a notification, the run's row, a phone); blank once it waits no more. Nothing
+     * is asked: the run goes on by itself once they did it, and each call replaces the last words (2026-11-28).
+     */
+    default void waiting(String words) {
+        if (words != null && !words.isBlank()) System.out.println(words.strip());
+    }
+
+    /**
      * The run's own folder, where the host keeps the run's log: a plugin keeps the files it saves during the run
      * (frames, captures) beside it, so one folder holds the whole run. Empty when no host keeps one, and the plugin
      * picks its own place.

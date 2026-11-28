@@ -19,6 +19,10 @@ is allowed to make. Additions arrive as `default` methods.
 
 ### Added
 
+- **`RunChannel.waiting(words)`** (2026-11-28): a plugin's code in a run tells the person running the bot what the run
+  waits on them for ("Approve the sign-in on your phone: 64"), blank once it waits no more; the host shows it where
+  they look and asks nothing. Its default prints the words, as a run with no host does. Compatible.
+
 - A window that comes back after a rebind (2026-11-28, compatible): `Dialogs.keep(window, key)` hands the host a
   window of yours; before the host replaces your plugin's loader (a dev Reload, a rebuilt jar, the project's
   libraries changed, a project switch) it asks the key what the window shows and closes it, and once the same
