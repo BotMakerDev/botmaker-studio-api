@@ -11,6 +11,7 @@ import com.botmaker.plugin.api.run.Readiness;
 import com.botmaker.plugin.api.run.RunChannel;
 import com.botmaker.plugin.api.run.RunCompanion;
 import com.botmaker.plugin.api.run.RunView;
+import com.botmaker.plugin.api.run.StatusView;
 import com.botmaker.plugin.api.run.ReportView;
 import com.botmaker.plugin.api.run.RunEntry;
 import com.botmaker.plugin.api.run.RunOverlayPart;
@@ -369,6 +370,17 @@ public sealed interface StudioPlugin permits DeclaredPlugin {
      */
     default boolean reopen(String key, StudioServices services) {
         return false;
+    }
+
+    /**
+     * New views of how one of this plugin's runs is going ({@link StatusView}), one from each holder, asked in the
+     * host's window each time it shows a run of the plugin in its pane or the Runs window's full view; empty, and the
+     * host draws the run's {@link com.botmaker.plugin.api.run.RunStatus} itself. Links JavaFX: a host without it never
+     * asks. A plugin declares them by {@link PluginDeclaration#statusViews}; {@link DeclaredPlugin} makes this method
+     * final.
+     */
+    default List<StatusView> statusViews() {
+        return List.of();
     }
 
     /**

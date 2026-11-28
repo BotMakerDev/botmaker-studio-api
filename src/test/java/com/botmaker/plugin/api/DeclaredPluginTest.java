@@ -16,11 +16,13 @@ import com.botmaker.plugin.api.run.RunContext;
 import com.botmaker.plugin.api.run.RunEntry;
 import com.botmaker.plugin.api.run.RunOverlayPart;
 import com.botmaker.plugin.api.run.RunView;
+import com.botmaker.plugin.api.run.StatusView;
 import com.botmaker.plugin.api.run.ViewTarget;
 import com.botmaker.plugin.api.source.ManagedValue;
 import com.botmaker.plugin.api.value.ComponentType;
 import com.botmaker.plugin.api.value.DeclaredCall;
 import com.botmaker.plugin.api.value.PluginType;
+import javafx.scene.Node;
 import org.junit.jupiter.api.Test;
 
 import java.lang.annotation.Retention;
@@ -35,6 +37,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -184,6 +187,35 @@ class DeclaredPluginTest {
         assertEquals(List.of(Runs.EXPLORE), first.getFirst().serves());
         assertFalse(first.getFirst() == plugin.runCompanions().getFirst(), "one instance per run");
         assertTrue(EMPTY.runCompanions().isEmpty());
+    }
+
+    static final class Live implements StatusViewHolder {
+        @Override
+        public StatusView view() {
+            return new StatusView() {
+                @Override
+                public Node node(Context context) {
+                    return null;
+                }
+            };
+        }
+    }
+
+    static final class Nothing implements StatusViewHolder {
+        @Override
+        public StatusView view() {
+            return null;
+        }
+    }
+
+    @Test
+    void statusViewsAreNewEachTimeOneHolderGivingNoneLeftOut() {
+        StudioPlugin plugin = new DeclaredPlugin(StudioPlugin.declare().statusViews(Live.class, Nothing.class)) {};
+        List<StatusView> first = plugin.statusViews();
+        List<StatusView> second = plugin.statusViews();
+        assertEquals(1, first.size(), "the holder that gives none is left out");
+        assertNotSame(first.getFirst(), second.getFirst(), "a new view for each run shown");
+        assertTrue(EMPTY.statusViews().isEmpty());
     }
 
     static final class View implements RunViewHolder {

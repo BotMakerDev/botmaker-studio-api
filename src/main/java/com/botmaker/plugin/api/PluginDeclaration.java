@@ -12,6 +12,7 @@ import com.botmaker.plugin.api.run.Readiness;
 import com.botmaker.plugin.api.run.RunChannel;
 import com.botmaker.plugin.api.run.RunCompanion;
 import com.botmaker.plugin.api.run.RunView;
+import com.botmaker.plugin.api.run.StatusView;
 import com.botmaker.plugin.api.run.ReportView;
 import com.botmaker.plugin.api.run.RunEntry;
 import com.botmaker.plugin.api.run.RunOverlayPart;
@@ -94,6 +95,7 @@ public final class PluginDeclaration {
     private List<Class<? extends CompanionHolder>> companionHolders = List.of();
     private List<Class<? extends RunViewHolder>> runViewHolders = List.of();
     private List<Class<? extends ReopenHolder>> reopenHolders = List.of();
+    private List<Class<? extends StatusViewHolder>> statusViewHolders = List.of();
     private Class<? extends OverlayHolder> overlayHolder;
     private Class<? extends CatalogHolder> catalogHolder;
     private String guide = "";
@@ -126,6 +128,7 @@ public final class PluginDeclaration {
         copy.companionHolders = companionHolders;
         copy.runViewHolders = runViewHolders;
         copy.reopenHolders = reopenHolders;
+        copy.statusViewHolders = statusViewHolders;
         copy.overlayHolder = overlayHolder;
         copy.catalogHolder = catalogHolder;
         copy.guide = guide;
@@ -243,6 +246,19 @@ public final class PluginDeclaration {
     public final PluginDeclaration reopen(Class<? extends ReopenHolder>... holders) {
         List<Class<? extends ReopenHolder>> named = holders("reopen", "MyWindows", holders);
         return with(copy -> copy.reopenHolders = added(reopenHolders, named));
+    }
+
+    /**
+     * The classes giving the plugin's own view, in the host's window, of how one of its runs is going, built from the
+     * {@link com.botmaker.plugin.api.run.RunStatus} the run told — {@link StudioPlugin#statusViews()}. Without one the
+     * host draws the status itself.
+     *
+     * @throws IllegalArgumentException when no holder is given, or one is {@code null}, abstract or an inner class
+     */
+    @SafeVarargs
+    public final PluginDeclaration statusViews(Class<? extends StatusViewHolder>... holders) {
+        List<Class<? extends StatusViewHolder>> named = holders("statusViews", "MyStatusView", holders);
+        return with(copy -> copy.statusViewHolders = added(statusViewHolders, named));
     }
 
     /**
@@ -438,6 +454,16 @@ public final class PluginDeclaration {
             if (built(holder).reopen(key, services)) return true;
         }
         return false;
+    }
+
+    /** One new status view from each holder, a holder that gives none left out. */
+    List<StatusView> statusViews() {
+        List<StatusView> made = new ArrayList<>();
+        for (Class<? extends StatusViewHolder> holder : statusViewHolders) {
+            StatusView view = built(holder).view();
+            if (view != null) made.add(view);
+        }
+        return List.copyOf(made);
     }
 
     /** One new view from each holder, a holder that gives none left out. */

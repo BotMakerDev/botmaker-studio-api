@@ -10,6 +10,7 @@ package com.botmaker.plugin.api.run;
 final class ConsoleChannel implements RunChannel {
 
     private volatile boolean debug;
+    private String lastWait = "";
 
     ConsoleChannel(boolean debug) {
         this.debug = debug;
@@ -23,5 +24,13 @@ final class ConsoleChannel implements RunChannel {
     @Override
     public void debug(boolean on) {
         debug = on;
+    }
+
+    /** Prints a waiting status's words once, when the wait changes; a working status prints nothing. */
+    @Override
+    public synchronized void status(RunStatus status) {
+        String words = status != null && status.isWaiting() ? status.words() : "";
+        if (!words.isEmpty() && !words.equals(lastWait)) System.out.println(words);
+        lastWait = words;
     }
 }

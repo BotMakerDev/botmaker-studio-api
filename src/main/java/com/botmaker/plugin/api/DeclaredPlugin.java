@@ -11,6 +11,7 @@ import com.botmaker.plugin.api.run.Readiness;
 import com.botmaker.plugin.api.run.RunChannel;
 import com.botmaker.plugin.api.run.RunCompanion;
 import com.botmaker.plugin.api.run.RunView;
+import com.botmaker.plugin.api.run.StatusView;
 import com.botmaker.plugin.api.run.ReportView;
 import com.botmaker.plugin.api.run.RunEntry;
 import com.botmaker.plugin.api.run.RunOverlayPart;
@@ -164,6 +165,11 @@ public non-sealed class DeclaredPlugin implements StudioPlugin {
     @Override
     public final boolean reopen(String key, StudioServices services) {
         return declaration.reopened(key, services);
+    }
+
+    @Override
+    public final List<StatusView> statusViews() {
+        return declaration.statusViews();
     }
 
     @Override

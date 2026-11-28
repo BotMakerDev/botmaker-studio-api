@@ -103,12 +103,27 @@ public interface RunChannel {
     }
 
     /**
-     * Tells the person running the bot what the run waits on them for, in the plugin's words ("Approve the sign-in on
-     * your phone: 64"), where they look (a notification, the run's row, a phone); blank once it waits no more. Nothing
-     * is asked: the run goes on by itself once they did it, and each call replaces the last words (2026-11-28).
+     * Asks the person running the bot, showing the run's card with the question ({@link RunStatus}: the headline
+     * asks, pictures show what to answer about, such as a captcha's tiles), and waits for the answer. The host
+     * answers it in place: the run's row, its pane, the plugin's {@link StatusView}, the phone. The default asks
+     * {@link #ask(AskKind, String, List)} with the card's headline, for a host built before cards.
+     *
+     * @return the raw answer, or empty when this host cannot ask
+     * @throws CancellationException when the person cancelled, or the run stopped while asking
      */
-    default void waiting(String words) {
-        if (words != null && !words.isBlank()) System.out.println(words.strip());
+    default Optional<String> ask(RunStatus card, AskKind kind, List<String> choices) {
+        return ask(kind, card == null ? "" : card.headline(), choices);
+    }
+
+    /**
+     * Tells how the run is going in the plugin's own words and pictures ({@link RunStatus}), and whether it waits on
+     * its user (a code on their phone, a captcha on screen), where they look: the Runs window, a notification, the
+     * phone. Each call replaces the plugin's last status for this run; {@link RunStatus#none()} clears it. Nothing is
+     * asked: a run that waits goes on by itself once they did it. Never blocks (2026-11-29). The default prints the
+     * words of a status that waits.
+     */
+    default void status(RunStatus status) {
+        if (status != null && status.isWaiting()) System.out.println(status.words());
     }
 
     /**

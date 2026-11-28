@@ -19,9 +19,20 @@ is allowed to make. Additions arrive as `default` methods.
 
 ### Added
 
-- **`RunChannel.waiting(words)`** (2026-11-28): a plugin's code in a run tells the person running the bot what the run
-  waits on them for ("Approve the sign-in on your phone: 64"), blank once it waits no more; the host shows it where
-  they look and asks nothing. Its default prints the words, as a run with no host does. Compatible.
+- **How a run is going, `run.RunStatus`** (2026-11-29, replaces the unreleased `RunChannel.waiting(words)` of
+  2026-11-28): a plugin's code in a run tells its status by `RunChannel.status(RunStatus.of("Signing in")
+  .progress(3, 7).fact("Account", "gerard").picture(png, "The number").waitsOnYou())`, `RunStatus.none()` to clear it.
+  Every surface draws it (the Runs window, the editor bar, the status bar, the desktop notice, the phone); a status
+  that waits on its user is the card's amber state, and nothing is asked back. Capped, never refused for size: a
+  headline over 500 characters, a fact's name over 40 or value over 200 cut; past 6 facts or 6 pictures, or a picture
+  over 512 KB, dropped. PNG or JPEG only. Its default prints a waiting status's words. Compatible.
+- **An ask with a card**, `RunChannel.ask(RunStatus card, AskKind kind, List<String> choices)` (2026-11-29): the
+  question shows the run's card, pictures included (a captcha's tiles), and is answered in place; its default asks the
+  old `ask(kind, prompt, choices)` with the card's headline. Compatible.
+- **A plugin's own status view**, `statusViews(MyStatusView.class)` (2026-11-29): a `StatusViewHolder` gives a
+  `run.StatusView`, a JavaFX node the host shows in a run's pane and the Runs window's full view, built from the
+  run's status (`StatusView.Context`: run id, status, the open ask, `answer`, services), told each new status by
+  `update` and closed once hidden. `StudioPlugin.statusViews()`, final in `DeclaredPlugin`. Compatible.
 
 - A window that comes back after a rebind (2026-11-28, compatible): `Dialogs.keep(window, key)` hands the host a
   window of yours; before the host replaces your plugin's loader (a dev Reload, a rebuilt jar, the project's
