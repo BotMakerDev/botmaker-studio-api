@@ -19,6 +19,13 @@ is allowed to make. Additions arrive as `default` methods.
 
 ### Added
 
+- A window that comes back after a rebind (2026-11-28, compatible): `Dialogs.keep(window, key)` hands the host a
+  window of yours; before the host replaces your plugin's loader (a dev Reload, a rebuilt jar, the project's
+  libraries changed, a project switch) it asks the key what the window shows and closes it, and once the same
+  project binds again hands the key to your `reopen(MyWindows.class)` holders (`ReopenHolder.reopen(key, services)`,
+  `StudioPlugin.reopen`). A window left open ran your classes on a closed loader and failed at its next class load.
+  The toolkit's windows call `keep` themselves.
+
 - A set of records (2026-11-27, compatible): `ManagedValue.openSet(id).ofRecords().in(holder)` declares a class of
   records nested in it, data only (`Shapes { record RecentApp(String name, List<Badge> badges) {} }`), as
   `ManagedOpenSet.OfRecords`. `PluginValues.records(set)` lists each record with its components and

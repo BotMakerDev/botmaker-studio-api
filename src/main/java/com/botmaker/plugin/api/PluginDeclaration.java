@@ -93,6 +93,7 @@ public final class PluginDeclaration {
     private List<Class<? extends PoolHolder>> poolHolders = List.of();
     private List<Class<? extends CompanionHolder>> companionHolders = List.of();
     private List<Class<? extends RunViewHolder>> runViewHolders = List.of();
+    private List<Class<? extends ReopenHolder>> reopenHolders = List.of();
     private Class<? extends OverlayHolder> overlayHolder;
     private Class<? extends CatalogHolder> catalogHolder;
     private String guide = "";
@@ -124,6 +125,7 @@ public final class PluginDeclaration {
         copy.poolHolders = poolHolders;
         copy.companionHolders = companionHolders;
         copy.runViewHolders = runViewHolders;
+        copy.reopenHolders = reopenHolders;
         copy.overlayHolder = overlayHolder;
         copy.catalogHolder = catalogHolder;
         copy.guide = guide;
@@ -227,6 +229,20 @@ public final class PluginDeclaration {
     public final PluginDeclaration companions(Class<? extends CompanionHolder>... holders) {
         List<Class<? extends CompanionHolder>> named = holders("companions", "MyCompanion", holders);
         return with(copy -> copy.companionHolders = added(companionHolders, named));
+    }
+
+    /**
+     * The classes opening its own windows again after the host rebinds it — a dev Reload, a rebuilt jar, the project's
+     * libraries changed: the host closes each window the plugin {@link Dialogs#keep kept} before its classes go, and,
+     * when the same project binds again, hands each window's key here, on the new copy —
+     * {@link StudioPlugin#reopen(String, StudioServices)}.
+     *
+     * @throws IllegalArgumentException when no holder is given, or one is {@code null}, abstract or an inner class
+     */
+    @SafeVarargs
+    public final PluginDeclaration reopen(Class<? extends ReopenHolder>... holders) {
+        List<Class<? extends ReopenHolder>> named = holders("reopen", "MyWindows", holders);
+        return with(copy -> copy.reopenHolders = added(reopenHolders, named));
     }
 
     /**
@@ -414,6 +430,14 @@ public final class PluginDeclaration {
             if (companion != null) made.add(companion);
         }
         return List.copyOf(made);
+    }
+
+    /** Whether a holder, asked in order, opened the window kept under {@code key}. */
+    boolean reopened(String key, StudioServices services) {
+        for (Class<? extends ReopenHolder> holder : reopenHolders) {
+            if (built(holder).reopen(key, services)) return true;
+        }
+        return false;
     }
 
     /** One new view from each holder, a holder that gives none left out. */

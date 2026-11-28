@@ -359,6 +359,19 @@ public sealed interface StudioPlugin permits DeclaredPlugin {
     }
 
     /**
+     * Opens again a window this plugin {@link Dialogs#keep kept} under {@code key}, which the host closed to rebind the
+     * plugin over its jars (a dev Reload, a rebuilt jar, the project's libraries changed): a window left open would run
+     * classes of a loader the host has closed. Asked on this new copy, on the UI thread, once the same project is bound
+     * again; never after a project switch. A plugin declares it by {@link PluginDeclaration#reopen};
+     * {@link DeclaredPlugin} makes this method final.
+     *
+     * @return whether the plugin opened it; the default, false, leaves the window closed
+     */
+    default boolean reopen(String key, StudioServices services) {
+        return false;
+    }
+
+    /**
      * A bot is starting in this process, and this is the plugin's channel for the run: its lines, run facts,
      * telemetry frames and questions go there ({@link RunChannel}). A plugin declares what to do with it by
      * {@link PluginDeclaration#onBotRun}; {@link DeclaredPlugin} makes this method final.

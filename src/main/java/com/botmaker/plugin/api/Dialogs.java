@@ -7,6 +7,7 @@ import javafx.stage.Window;
 
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * Native file choosers, and the window a plugin's own dialog should be owned by.
@@ -90,5 +91,18 @@ public interface Dialogs {
      */
     default Choice saveFile(String title, Path initialDir, String fileName, String... extensions) {
         return Choice.cancelled(false);
+    }
+
+    /**
+     * Hands the host a window the plugin opened, so a rebind never leaves it open over classes that are gone: before
+     * the host replaces the plugin's loader (a dev Reload, a rebuilt jar, the project's libraries changed, a project
+     * switch) it asks {@code key} what the window shows and closes it, and once the same project is bound again hands
+     * that key to the new copy's {@link PluginDeclaration#reopen reopen holders}. A {@code null} supplier, or one
+     * answering {@code null} or blank, closes the window for good. {@code key} is asked on the UI thread, while the old
+     * classes still load. The toolkit's windows call it themselves.
+     *
+     * <p>A default that keeps nothing, so the contract stays compatible; Studio overrides it.
+     */
+    default void keep(Window window, Supplier<String> key) {
     }
 }

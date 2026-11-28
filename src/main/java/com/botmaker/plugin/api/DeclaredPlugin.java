@@ -162,6 +162,11 @@ public non-sealed class DeclaredPlugin implements StudioPlugin {
     }
 
     @Override
+    public final boolean reopen(String key, StudioServices services) {
+        return declaration.reopened(key, services);
+    }
+
+    @Override
     public final void botRun(RunChannel channel) {
         declaration.botRun(channel);
     }
