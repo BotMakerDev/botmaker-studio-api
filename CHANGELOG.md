@@ -17,6 +17,16 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+### Added
+
+- **`StudioServices.calls()`, a plugin's call of a bot** (2026-11-29, plan `2026-11-29-bot-calls-local.md` phase 8):
+  `run.BotCalls.start(CalledBot, values, claims)` runs a bot the plugin's own pom links as a `<type>bmk</type>`
+  dependency, as its own process, and answers a `run.CallHandle` at once (`runId()`, `ended()`, the bot-api
+  `CallResult`, and `stop()`). Values are by the called bot's parameter name (`Group.method` where two groups share one),
+  typed: a string, a boxed primitive, a `Duration`, a JDK or bot-api enum, a `Secret` (by its name). Anything else, an
+  unlinked bot or a claim another run holds is refused with an `IOException` in the user's words. Compatible: a
+  `default` answering `BotCalls.NONE`.
+
 ### Changed
 
 - **`params.Param`, `Pools`, `Pool` and `Claims` moved to `botmaker-bot-api`** (2026-11-29, spec

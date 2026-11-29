@@ -3,6 +3,7 @@
 
 package com.botmaker.plugin.api;
 
+import com.botmaker.plugin.api.run.BotCalls;
 import com.botmaker.plugin.api.run.DevReload;
 import com.botmaker.plugin.api.run.LiveRuns;
 import com.botmaker.plugin.api.run.RunEntry;
@@ -108,6 +109,16 @@ public interface StudioServices {
      */
     default SideRuns sideRuns() {
         return SideRuns.NONE;
+    }
+
+    /**
+     * Calling a bot the plugin's pom links, as a bot's own run calls one — see {@link BotCalls}.
+     *
+     * <p>{@code default} for the reason {@link #runs()} is: a host that runs no call answers {@link BotCalls#NONE},
+     * whose every start refuses with words saying so.
+     */
+    default BotCalls calls() {
+        return BotCalls.NONE;
     }
 
     /**
