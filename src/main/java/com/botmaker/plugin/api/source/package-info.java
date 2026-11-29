@@ -18,6 +18,6 @@
  * <p>A body that is not exactly {@code return <expr>;} is read-only with a reason rather than partially
  * parsed. The annotation itself is the plugin's own, marked
  * {@link com.botmaker.plugin.api.managed.ManagedMarker}, beside
- * {@link com.botmaker.plugin.api.params.Param}: both sit on a bot's own declarations.
+ * {@link com.botmaker.bot.params.Param}: both sit on a bot's own declarations.
  */
 package com.botmaker.plugin.api.source;

@@ -17,6 +17,13 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+### Changed
+
+- **`params.Param`, `Pools`, `Pool` and `Claims` moved to `botmaker-bot-api`** (2026-11-29, spec
+  `2026-11-29-bot-contract-design.md`), which this module now depends on at `compile`: `com.botmaker.bot.params.Param`
+  and `com.botmaker.bot.pools.{Pools, Pool, Claims}`. A plugin that names one changes its import; a bot is repaired
+  by Studio's upgrade. `Pool.fills` takes bot-api's `Params.Of` instead of `Ref.Of1`; `Farm::account` still compiles.
+
 ### Added
 
 - **How a run is going, `run.RunStatus`** (2026-11-29, replaces the unreleased `RunChannel.waiting(words)` of

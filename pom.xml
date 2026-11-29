@@ -29,11 +29,12 @@
 
     <!--
       This module deliberately does NOT run flatten-maven-plugin, unlike botmaker-session and botmaker-sdk.
-      Flatten is there to bake a -D-injected ${botmaker.*.version} into the published pom; this module has no
-      property-driven dependency to bake. Its one dependency is javafx-controls at a literal version, in
-      `provided` scope, so the committed pom is already the pom a consumer needs.
+      Flatten is there to bake a -D-injected ${botmaker.*.version} into the published pom; nothing here is
+      injected. javafx-controls is at a literal version, in `provided` scope, and botmaker-bot-api (2026-11-29)
+      at ${botmaker.botapi.version}, a property of this pom itself, which a consumer resolving the published pom
+      reads from the same file, so the committed pom is already the pom a consumer needs.
 
-      For the same reason a release commit moves only its own <version> here: it pins no BotMaker upstream.
+      Its one BotMaker upstream is bot-api: a release commit moves its own <version> and that pin.
     -->
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
@@ -43,6 +44,8 @@
              compiled against one exact javafx-graphics. -->
         <javafx.version>27</javafx.version>
         <junit.version>5.10.2</junit.version>
+        <!-- bot-api's main version; a release commit sets the released one (doc 43). -->
+        <botmaker.botapi.version>0.1.0-SNAPSHOT</botmaker.botapi.version>
         <!-- The published tag japicmp compares this build against. Bumped automatically now, by
              release.sh's bump_japicmp_baseline, in each release commit — it was `v1.0.0` until 2026-09-02,
              a placeholder for the first release this module had not had yet, and the instruction to move
@@ -93,12 +96,32 @@
              Pinned ahead to v0.15.0 (2026-11-04): a holder is a constant of the marker's Holder enum, named by
              the id enum (ManagedId); in(String) went for in(H) on every managed-value step.
              Pinned ahead to v0.20.0 (2026-11-22): Param.visibility, EDITOR, PUBLIC, Visibility and
-             Shown.visibility went, and ManagedParam's shown(description, visibility) became shown(description). -->
-        <botmaker.japicmp.baseline>v0.21.0</botmaker.japicmp.baseline>
+             Shown.visibility went, and ManagedParam's shown(description, visibility) became shown(description).
+             Pinned ahead to v0.22.0 (2026-11-29): params.Param, Pools, Pool and Claims moved to botmaker-bot-api
+             (com.botmaker.bot.params, com.botmaker.bot.pools), and Pool.fills takes Params.Of. -->
+        <botmaker.japicmp.baseline>v0.22.0</botmaker.japicmp.baseline>
         <botmaker.japicmp.skip>false</botmaker.japicmp.skip>
     </properties>
 
+    <repositories>
+        <repository>
+            <id>jitpack.io</id>
+            <url>https://jitpack.io</url>
+        </repository>
+    </repositories>
+
     <dependencies>
+        <!--
+          What every bot uses, whatever its plugins (2026-11-29, spec 2026-11-29-bot-contract-design.md): @Param,
+          @Pools, Pool, Claims, Params, Secret and the calls of another bot. `compile`, so a plugin and the SDK see
+          the same classes the contract once held, and PluginLoader answers them parent-first.
+        -->
+        <dependency>
+            <groupId>com.github.BotMakerDev</groupId>
+            <artifactId>botmaker-bot-api</artifactId>
+            <version>${botmaker.botapi.version}</version>
+        </dependency>
+
         <!--
           A slot editor returns a javafx.scene.Node. That pins the plugin platform to JavaFX permanently and
           it is a decision, not an oversight: a UI-factory abstraction able to express the bespoke editors

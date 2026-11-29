@@ -3,7 +3,7 @@
 
 package com.botmaker.plugin.api.source;
 
-import com.botmaker.plugin.api.params.Param;
+import com.botmaker.bot.params.Param;
 import com.botmaker.plugin.api.value.Ref;
 
 import java.lang.invoke.MethodType;

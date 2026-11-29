@@ -25,7 +25,7 @@ import java.util.function.Function;
  * }</pre>
  *
  * <p><b>A chain through another class.</b> An instance-method factory whose receiver is another class finishes a
- * chain that class starts: {@code Params.when(Progress::gold).atLeast(5)}, where {@code Params.when} is declared
+ * chain that class starts: {@code Need.when(Progress::gold).atLeast(5)}, where {@code Need.when} is declared
  * as the call that writes a {@code When} and {@code When::atLeast} as one that writes a {@code Test}. The host
  * writes part 0, the receiver, by its own class's declaration and the link after it, and reads the chain back the
  * same way. A receiver nothing declares makes the call one the host neither writes nor reads. An instance method

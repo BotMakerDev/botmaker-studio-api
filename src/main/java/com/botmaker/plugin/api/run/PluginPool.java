@@ -27,7 +27,7 @@ import java.util.Set;
  * }</pre>
  *
  * <p><b>The bot writes nothing.</b> A bot's own pool is Java in its {@code @Pools} class
- * ({@link com.botmaker.plugin.api.params.Pool}); yours is this declaration, and the parameter stays the single
+ * ({@link com.botmaker.bot.pools.Pool}); yours is this declaration, and the parameter stays the single
  * run's value the bot already has. With one run nothing is dealt and that value is used.
  *
  * <p><b>Every candidate is a value the host can write</b>: of the parameter's type, written by the types your
@@ -120,7 +120,7 @@ public final class PluginPool<T> {
 
     /**
      * Says what else a run dealt one candidate holds alone (2026-11-27): keys as {@link
-     * com.botmaker.plugin.api.params.Claims#claim} names them, which no two live runs on this PC hold at once, a
+     * com.botmaker.bot.pools.Claims#claim} names them, which no two live runs on this PC hold at once, a
      * candidate shared or not. A desktop several games play on is shared, but its mouse goes to one run that takes it
      * over: {@code .claiming((place, services) -> takesOver(services) ? List.of("pointer:this-pc/desktop") :
      * List.of())}.

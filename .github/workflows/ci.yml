@@ -1,7 +1,8 @@
 name: CI
 
-# The simplest CI in the BotMaker repositories, and deliberately so: this module has no BotMaker upstream to
-# check out and one third-party dependency (javafx-controls, provided). There is nothing to stage.
+# The simplest CI in the BotMaker repositories but one: this module's one BotMaker upstream is botmaker-bot-api
+# (2026-11-29), installed from its main -SNAPSHOT first, and its one third-party dependency is javafx-controls
+# (provided).
 #
 # Tests DO run here, unlike in botmaker-session and botmaker-shared where CI is a compile gate. The whole
 # suite is CatalogBuilderTest and it takes under a tenth of a second, and what it proves — that a method
@@ -18,11 +19,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Check out botmaker-bot-api
+        uses: actions/checkout@v7
+        with:
+          repository: BotMakerDev/botmaker-bot-api
+          path: .deps/botmaker-bot-api
+
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
+
+      - name: Install botmaker-bot-api (its main -SNAPSHOT)
+        run: mvn -B -f .deps/botmaker-bot-api/pom.xml install -DskipTests
 
       - name: Build and test
         run: mvn -B verify

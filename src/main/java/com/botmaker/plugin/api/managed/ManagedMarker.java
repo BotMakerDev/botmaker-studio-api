@@ -101,7 +101,7 @@ import java.lang.annotation.Target;
  * lacks it and keeps its declaration, and its value is the runner's to set. The annotation's {@code @Target}
  * then includes {@code ElementType.FIELD}.
  *
- * @see com.botmaker.plugin.api.params.Param the same idea for a value the bot's <em>user</em> changes
+ * @see com.botmaker.bot.params.Param the same idea for a value the bot's <em>user</em> changes
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)

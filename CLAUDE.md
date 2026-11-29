@@ -31,15 +31,14 @@ on 2026-10-05).
 ## What this module is
 
 Interfaces, records, annotations, and the step classes that build a declaration. It has no implementation of
-a host, references no Studio type, and depends on one artifact (`javafx-controls`, `provided`).
+a host, references no Studio type, and depends on `botmaker-bot-api` (`compile`, 2026-11-29: a bot's `@Param`, `Params`,
+`@Pools`, `Pool`, `Claims` and `Secret` live there, and a plugin sees the same classes) and `javafx-controls` (`provided`).
 
 **One runtime class: `managed.ManagedValues`**, the bot-side half of a managed value
 (`claim(ManagedValue<T>, Consumer<? super T>)`, `install(Class<?>...)`). It runs inside a bot, which already
 has this jar through any plugin whose own annotation (meta-annotated `@ManagedMarker`) sits there. Add nothing else of the kind: the test is *does
 every plugin with a bot-side half need it, and does it name nothing but this module and the JDK*. The bot's own
-`params` package passes it too (2026-11-15, spec `2026-11-15-run-claims-design.md`): `params.Pool`, a value the host
-reads by its grammar and the run's agent fills, and `params.Claims`, served by the run's agent and granting every
-claim without one. And `managed.RunHostValues` (2026-11-15, plan `2026-11-15-run-claims.md` phase 10): a plugin's
+`params` package passed it too until 2026-11-29, when `Pool` and `Claims` moved to `botmaker-bot-api`. And `managed.RunHostValues` (2026-11-15, plan `2026-11-15-run-claims.md` phase 10): a plugin's
 run-time half reads and writes its own values of this PC, served by the run's agent, refused without one. And
 `run.RunArguments` (2026-11-18, web discovery plan phase 4): a declared run's main reads what it was started with,
 the `-Dbotmaker.run.arguments` property the host sets (Base64-URL JSON, read by the package's own `RunJson`).
@@ -66,8 +65,8 @@ no back door. If the SDK needs something this module does not expose, the contra
 - **The catalog degrades, never throws** (`catalog.md`). **No Jackson here.**
 - **A plugin is one jar, named by its pom** (2026-10-27): the `botmaker.plugin` property names its
   `DeclaredPlugin` subclass, the coordinate is its id. `StudioPlugin` is sealed to `DeclaredPlugin`.
-- **japicmp fails on any incompatible change, with no ignore list**; the baseline is pinned ahead to `v0.20.0`
-  (`Param.visibility` removed, 2026-11-22), so the next release is `--studio-api 0.20.0` (`japicmp.md`).
+- **japicmp fails on any incompatible change, with no ignore list**; the baseline is pinned ahead to `v0.22.0`
+  (the params types moved to `botmaker-bot-api`, 2026-11-29), so the next release is `--studio-api 0.22.0` (`japicmp.md`).
 
 ## Style
 
@@ -95,6 +94,7 @@ release version and `main` a `-SNAPSHOT` (umbrella doc 43). **The maintainer own
 from the umbrella with `sluice --studio-api <version>`.
 
 Unlike `botmaker-session` and `botmaker-sdk` this module runs **no `flatten-maven-plugin`**: flatten exists to
-bake a `${botmaker.*.version}` into the published pom, and this module pins no BotMaker upstream. Its
+bake a `${botmaker.*.version}` into the published pom, and this module's one pin, `botmaker.botapi.version`, is a
+property of the same pom, which the release commit writes. Its
 `jitpack.yml` runs `.jitpack/build.sh`, the umbrella's `tools/jitpack/build.sh` (umbrella doc 43 §6), with
 `-Dbotmaker.japicmp.skip=true`.
