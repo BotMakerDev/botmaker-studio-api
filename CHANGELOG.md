@@ -15,7 +15,7 @@ be read against it:** a plugin's compiled `.class` files cannot be rewritten by 
 that an already-built plugin cannot survive is a **major** change, and one that only a Studio major release
 is allowed to make. Additions arrive as `default` methods.
 
-## [Unreleased]
+## [0.22.0] — 2026-11-30
 
 ### Added
 
@@ -33,6 +33,7 @@ is allowed to make. Additions arrive as `default` methods.
   `2026-11-29-bot-contract-design.md`), which this module now depends on at `compile`: `com.botmaker.bot.params.Param`
   and `com.botmaker.bot.pools.{Pools, Pool, Claims}`. A plugin that names one changes its import; a bot is repaired
   by Studio's upgrade. `Pool.fills` takes bot-api's `Params.Of` instead of `Ref.Of1`; `Farm::account` still compiles.
+- Built against botmaker-bot-api 0.1.0.
 
 ### Added
 

@@ -13,7 +13,7 @@
     -->
     <groupId>com.github.BotMakerDev</groupId>
     <artifactId>botmaker-studio-api</artifactId>
-    <version>0.21.1-SNAPSHOT</version>
+    <version>0.22.0</version>
     <licenses>
         <license>
             <name>PolyForm-Noncommercial-1.0.0</name>
@@ -45,7 +45,7 @@
         <javafx.version>27</javafx.version>
         <junit.version>5.10.2</junit.version>
         <!-- bot-api's main version; a release commit sets the released one (doc 43). -->
-        <botmaker.botapi.version>0.1.0-SNAPSHOT</botmaker.botapi.version>
+        <botmaker.botapi.version>v0.1.0</botmaker.botapi.version>
         <!-- The published tag japicmp compares this build against. Bumped automatically now, by
              release.sh's bump_japicmp_baseline, in each release commit — it was `v1.0.0` until 2026-09-02,
              a placeholder for the first release this module had not had yet, and the instruction to move
