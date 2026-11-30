@@ -98,8 +98,10 @@
              Pinned ahead to v0.20.0 (2026-11-22): Param.visibility, EDITOR, PUBLIC, Visibility and
              Shown.visibility went, and ManagedParam's shown(description, visibility) became shown(description).
              Pinned ahead to v0.22.0 (2026-11-29): params.Param, Pools, Pool and Claims moved to botmaker-bot-api
-             (com.botmaker.bot.params, com.botmaker.bot.pools), and Pool.fills takes Params.Of. -->
-        <botmaker.japicmp.baseline>v0.22.0</botmaker.japicmp.baseline>
+             (com.botmaker.bot.params, com.botmaker.bot.pools), and Pool.fills takes Params.Of.
+             Pinned ahead to v0.23.0 (2026-11-30): PluginPool.parameter() answers an Optional, a pool may fill a
+             type instead of a parameter. -->
+        <botmaker.japicmp.baseline>v0.23.0</botmaker.japicmp.baseline>
         <botmaker.japicmp.skip>false</botmaker.japicmp.skip>
     </properties>
 

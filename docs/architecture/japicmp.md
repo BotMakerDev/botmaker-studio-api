@@ -10,9 +10,11 @@ the rule is unconditional — only a Studio major release may break a plugin, an
 block — so there is nothing to distinguish. The baseline is set to the previous tag in every release commit
 (`Japicmp.bump`, never backwards).
 
-**The baseline is pinned to `v0.22.0`** (2026-11-29), ahead of the tag: `params.Param`, `Pools`, `Pool` and
-`Claims` moved to `botmaker-bot-api` (`com.botmaker.bot.params`, `com.botmaker.bot.pools`) and `Pool.fills` takes
-`Params.Of`, so the next release is **`--studio-api 0.22.0`**. Before it, `v0.20.0` (2026-11-22, released):
+**The baseline is pinned to `v0.23.0`** (2026-11-30), ahead of the tag: `PluginPool.parameter()` answers an
+`Optional` (a pool may fill a type), so the next release is **`--studio-api 0.23.0`**. Before it, `v0.22.0`
+(2026-11-29, released): `params.Param`, `Pools`, `Pool` and `Claims` moved to `botmaker-bot-api`
+(`com.botmaker.bot.params`, `com.botmaker.bot.pools`) and `Pool.fills` takes `Params.Of`. And `v0.20.0` (2026-11-22,
+released):
 `Param.visibility`, `Param.EDITOR`, `Param.PUBLIC`, `Param.Visibility` and `Param.Shown.visibility` went. A break is pinned ahead to the next
 minor's tag, as was done for `v0.2.0`, `v0.3.0`, `v0.4.0`, `v0.6.0`, `v0.9.0`, `v0.10.0`, `v0.11.0`, `v0.13.0`,
 `v0.14.0` and `v0.15.0`. An absent

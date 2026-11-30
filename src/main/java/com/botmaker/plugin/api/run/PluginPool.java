@@ -6,6 +6,7 @@ package com.botmaker.plugin.api.run;
 import com.botmaker.plugin.api.StudioServices;
 import com.botmaker.plugin.api.source.ManagedParam;
 
+import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -15,23 +16,26 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * What several runs at once are dealt for one of your plugin's own parameters (2026-11-15): the values this PC has
- * for it, so no two live runs get the same one, but where {@link #sharing} lets several hold it. Named by a
- * {@link com.botmaker.plugin.api.PoolHolder}.
+ * What several runs at once are dealt (2026-11-15): the values this PC has, so no two live runs get the same one, but
+ * where {@link #sharing} lets several hold it. A pool fills one of your plugin's own parameters, or every parameter
+ * of the bot of one of your types (2026-11-30). Named by a {@link com.botmaker.plugin.api.PoolHolder}.
  *
  * <pre>{@code
  * public static final PluginPool<Instance> INSTANCES = PluginPool.fills(SdkValues.INSTANCE)
  *         .from(SdkPools::instances)            // this PC's instances, from hostValues()
  *         .narrowedBy(SdkPools::linked)         // those the row's earlier picks leave
  *         .offering(SdkPools::offers);          // "Create 2 instances"
+ *
+ * public static final PluginPool<GoogleAccount> ACCOUNTS = PluginPool.fills(GoogleAccount.class)
+ *         .from(SdkPools::googleAccounts);      // every GoogleAccount parameter the bot declares
  * }</pre>
  *
  * <p><b>The bot writes nothing.</b> A bot's own pool is Java in its {@code @Pools} class
  * ({@link com.botmaker.bot.pools.Pool}); yours is this declaration, and the parameter stays the single
  * run's value the bot already has. With one run nothing is dealt and that value is used.
  *
- * <p><b>Every candidate is a value the host can write</b>: of the parameter's type, written by the types your
- * plugin declares, as the parameter's own value is. The host deals each run one, holds it for every bot on this PC
+ * <p><b>Every candidate is a value the host can write</b>: of the pool's type, written by the types your
+ * plugin declares, as a parameter's own value is. The host deals each run one, holds it for every bot on this PC
  * while the run lives, and hands it to the run as that parameter's value.
  *
  * <p><b>The host calls these when it deals</b>, with or without a bot open and with no JavaFX, on a thread of its
@@ -41,7 +45,7 @@ import java.util.Set;
  * <p>Immutable: every step returns a new pool. Keep each in a {@code static final} field; there is no public
  * constructor.
  *
- * @param <T> the parameter's class
+ * @param <T> the class of the values dealt
  */
 public final class PluginPool<T> {
 
@@ -51,7 +55,7 @@ public final class PluginPool<T> {
 
         /**
          * The candidates now. {@code null} reads as none; a {@code null} element, one given twice and one that is
-         * not of the parameter's type are dropped.
+         * not of the pool's type are dropped.
          *
          * @param services the host's services; {@link StudioServices#hostValues()} is your data of this PC
          */
@@ -169,6 +173,7 @@ public final class PluginPool<T> {
     }
 
     private final ManagedParam<T> parameter;
+    private final Class<T> type;
     private final Candidates<T> candidates;
     private final Narrowing<T> narrowing;
     private final Offers offers;
@@ -176,16 +181,13 @@ public final class PluginPool<T> {
     private final Claiming<T> claiming;
     private final Noting<T> noting;
 
-    private PluginPool(ManagedParam<T> parameter, Candidates<T> candidates, Narrowing<T> narrowing, Offers offers) {
-        this(parameter, candidates, narrowing, offers, null, null, null);
-    }
-
-    private PluginPool(ManagedParam<T> parameter, Candidates<T> candidates, Narrowing<T> narrowing, Offers offers,
-                       Sharing<T> sharing, Claiming<T> claiming, Noting<T> noting) {
+    private PluginPool(ManagedParam<T> parameter, Class<T> type, Candidates<T> candidates, Narrowing<T> narrowing,
+                       Offers offers, Sharing<T> sharing, Claiming<T> claiming, Noting<T> noting) {
         this.sharing = sharing;
         this.claiming = claiming;
         this.noting = noting;
         this.parameter = parameter;
+        this.type = type;
         this.candidates = candidates;
         this.narrowing = narrowing;
         this.offers = offers;
@@ -197,16 +199,34 @@ public final class PluginPool<T> {
      * @throws NullPointerException for no parameter
      */
     public static <T> Steps<T> fills(ManagedParam<T> parameter) {
-        return new Steps<>(Objects.requireNonNull(parameter, "parameter"));
+        Objects.requireNonNull(parameter, "parameter");
+        return new Steps<>(parameter, parameter.type());
+    }
+
+    /**
+     * A pool for every parameter of the bot's own whose type is exactly {@code type}, one of your plugin's, and which
+     * changes outside a run (2026-11-30): two such parameters of one run are dealt different candidates. A called
+     * bot's parameter takes its caller's value instead. A plugin has one pool a type.
+     *
+     * @param type a primitive reads as its box
+     * @throws NullPointerException for no type
+     */
+    public static <T> Steps<T> fills(Class<T> type) {
+        Objects.requireNonNull(type, "type");
+        @SuppressWarnings("unchecked")
+        Class<T> boxed = (Class<T>) MethodType.methodType(type).wrap().returnType();
+        return new Steps<>(null, boxed);
     }
 
     /** After {@link #fills}: where the candidates come from. */
     public static final class Steps<T> {
 
         private final ManagedParam<T> parameter;
+        private final Class<T> type;
 
-        private Steps(ManagedParam<T> parameter) {
+        private Steps(ManagedParam<T> parameter, Class<T> type) {
             this.parameter = parameter;
+            this.type = type;
         }
 
         /**
@@ -215,7 +235,8 @@ public final class PluginPool<T> {
          * @throws NullPointerException for none
          */
         public PluginPool<T> from(Candidates<T> candidates) {
-            return new PluginPool<>(parameter, Objects.requireNonNull(candidates, "candidates"), null, null);
+            return new PluginPool<>(parameter, type, Objects.requireNonNull(candidates, "candidates"), null, null,
+                    null, null, null);
         }
     }
 
@@ -226,8 +247,8 @@ public final class PluginPool<T> {
      * @throws NullPointerException for none
      */
     public PluginPool<T> narrowedBy(Narrowing<T> narrowing) {
-        return new PluginPool<>(parameter, candidates, Objects.requireNonNull(narrowing, "narrowing"), offers, sharing,
-                claiming, noting);
+        return new PluginPool<>(parameter, type, candidates, Objects.requireNonNull(narrowing, "narrowing"), offers,
+                sharing, claiming, noting);
     }
 
     /**
@@ -237,8 +258,8 @@ public final class PluginPool<T> {
      * @throws NullPointerException for none
      */
     public PluginPool<T> offering(Offers offers) {
-        return new PluginPool<>(parameter, candidates, narrowing, Objects.requireNonNull(offers, "offers"), sharing,
-                claiming, noting);
+        return new PluginPool<>(parameter, type, candidates, narrowing, Objects.requireNonNull(offers, "offers"),
+                sharing, claiming, noting);
     }
 
     /**
@@ -248,8 +269,8 @@ public final class PluginPool<T> {
      * @throws NullPointerException for none
      */
     public PluginPool<T> sharing(Sharing<T> sharing) {
-        return new PluginPool<>(parameter, candidates, narrowing, offers, Objects.requireNonNull(sharing, "sharing"),
-                claiming, noting);
+        return new PluginPool<>(parameter, type, candidates, narrowing, offers,
+                Objects.requireNonNull(sharing, "sharing"), claiming, noting);
     }
 
     /**
@@ -259,7 +280,7 @@ public final class PluginPool<T> {
      * @throws NullPointerException for none
      */
     public PluginPool<T> claiming(Claiming<T> claiming) {
-        return new PluginPool<>(parameter, candidates, narrowing, offers, sharing,
+        return new PluginPool<>(parameter, type, candidates, narrowing, offers, sharing,
                 Objects.requireNonNull(claiming, "claiming"), noting);
     }
 
@@ -270,7 +291,7 @@ public final class PluginPool<T> {
      * @throws NullPointerException for none
      */
     public PluginPool<T> noting(Noting<T> noting) {
-        return new PluginPool<>(parameter, candidates, narrowing, offers, sharing, claiming,
+        return new PluginPool<>(parameter, type, candidates, narrowing, offers, sharing, claiming,
                 Objects.requireNonNull(noting, "noting"));
     }
 
@@ -311,12 +332,17 @@ public final class PluginPool<T> {
         }
     }
 
-    /** The parameter the pool fills. */
-    public ManagedParam<T> parameter() {
-        return parameter;
+    /** The plugin's parameter the pool fills; empty for a pool that fills a {@link #type() type}. */
+    public Optional<ManagedParam<T>> parameter() {
+        return Optional.ofNullable(parameter);
     }
 
-    /** What {@link Candidates} gives now, as the host reads it: of the parameter's type, each once, none null. */
+    /** The class of the values dealt: the parameter's, or the type the pool fills. */
+    public Class<T> type() {
+        return type;
+    }
+
+    /** What {@link Candidates} gives now, as the host reads it: of the pool's type, each once, none null. */
     public List<T> candidates(StudioServices services) {
         return sound(candidates.candidates(services), null);
     }
@@ -338,13 +364,13 @@ public final class PluginPool<T> {
         return offered == null ? List.of() : offered.stream().filter(Objects::nonNull).toList();
     }
 
-    /** {@code answered} as values of the parameter's type, each once, and only those {@code among} holds, if any. */
+    /** {@code answered} as values of the pool's type, each once, and only those {@code among} holds, if any. */
     private List<T> sound(List<T> answered, List<T> among) {
         if (answered == null) return List.of();
         Set<T> allowed = among == null ? null : new HashSet<>(among);
         LinkedHashSet<T> kept = new LinkedHashSet<>();
         for (Object one : new ArrayList<Object>(answered)) {
-            T typed = parameter.cast(one);
+            T typed = type.isInstance(one) ? type.cast(one) : null;
             if (typed != null && (allowed == null || allowed.contains(typed))) kept.add(typed);
         }
         return List.copyOf(kept);
@@ -352,6 +378,6 @@ public final class PluginPool<T> {
 
     @Override
     public String toString() {
-        return "PluginPool[" + parameter.id() + "]";
+        return "PluginPool[" + (parameter == null ? "type " + type.getName() : parameter.id()) + "]";
     }
 }

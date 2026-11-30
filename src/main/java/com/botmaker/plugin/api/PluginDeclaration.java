@@ -478,15 +478,15 @@ public final class PluginDeclaration {
 
     /**
      * The holders' pools, the same pool given twice counted once: a pool has no equality, which is why each is kept
-     * in a {@code static final} field. Two for one parameter would deal it two values.
+     * in a {@code static final} field. Two for one parameter, or one type, would deal it two values.
      */
     List<PluginPool<?>> pools() {
         List<PluginPool<?>> pools = given(poolHolders, PoolHolder::pools);
         Set<String> filled = new HashSet<>();
         for (PluginPool<?> pool : pools) {
-            if (!filled.add(pool.parameter().id())) {
-                throw new IllegalStateException("Two pools fill " + pool.parameter().id());
-            }
+            String filling = pool.parameter().map(ManagedValue::id)
+                    .orElseGet(() -> "the type " + pool.type().getName());
+            if (!filled.add(filling)) throw new IllegalStateException("Two pools fill " + filling);
         }
         return pools;
     }

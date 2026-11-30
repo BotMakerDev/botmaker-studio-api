@@ -8,8 +8,8 @@ import com.botmaker.plugin.api.run.PluginPool;
 import java.util.List;
 
 /**
- * A class giving the pools several runs at once are dealt from, each for one of the plugin's own parameters, named
- * by {@link PluginDeclaration#pools(Class[])}. See {@link TypeHolder} for how a holder is built and asked.
+ * A class giving the pools several runs at once are dealt from, each for one of the plugin's own parameters or one
+ * of its types, named by {@link PluginDeclaration#pools(Class[])}. See {@link TypeHolder} for how a holder is built and asked.
  */
 public interface PoolHolder {
 

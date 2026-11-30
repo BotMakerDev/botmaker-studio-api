@@ -22,6 +22,15 @@ is allowed to make. Additions arrive as `default` methods.
 - `ParameterWrite.rows(group, name, records, record)` and `ParameterWrite.Rows` (2026-12-01): a during-a-run
   parameter holding a list of one record of a plugin's `ManagedOpenSet.OfRecords`, starting empty (the SDK keeps a
   shaped readout's rows so, `List<Shapes.GoogleAccount>`). Compatible.
+- **A pool for one of your types** (2026-11-30): `PluginPool.fills(GoogleAccount.class)` gives this PC's candidates
+  for every parameter of the bot of exactly that type which changes outside a run. `PluginPool.type()` names what a
+  pool deals. Two pools for one type are refused. No host deals from a type pool yet.
+- **A parameter that follows its caller**: `ConditionStep.followsCaller()` and `ManagedParam.followsCaller()` — a
+  bot another bot calls takes that value from its caller's run. No host applies it yet.
+
+### Changed
+
+- **Break: `PluginPool.parameter()` answers an `Optional`**, empty for a type pool.
 
 ## [0.22.0] — 2026-11-30
 

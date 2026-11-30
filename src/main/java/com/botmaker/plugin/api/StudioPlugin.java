@@ -242,8 +242,9 @@ public sealed interface StudioPlugin permits DeclaredPlugin {
     }
 
     /**
-     * The pools several runs at once are dealt from, each for one of this plugin's own parameters
-     * ({@link PluginPool}), in the order a row is dealt them; a parameter has one pool. Called each time the host
+     * The pools several runs at once are dealt from, each for one of this plugin's own parameters or one of its types
+     * ({@link PluginPool}), in the order a row is dealt them; a parameter or type has one pool. Called each time the
+     * host
      * deals, with or without a bot open, so keep the pools in {@code static final} fields; no JavaFX is needed.
      */
     default List<PluginPool<?>> pools() {

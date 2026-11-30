@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -93,10 +94,34 @@ class PluginPoolTest {
         };
     }
 
+    static final ManagedParam<String> FOLLOWING = ManagedValue.param(PcValue.Id.DEVICE).in(PcValue.Holder.RUNNING)
+            .startsAs(PluginPoolTest::first).shown("").followsCaller().because("Mine.");
+
+    @Test
+    void aParameterFollowsItsCallerOnlyWhenSaid() {
+        assertFalse(DEVICE.followsCaller());
+        assertTrue(FOLLOWING.followsCaller());
+        ManagedParam<String> conditional = ManagedValue.param(PcValue.Id.DEVICE).in(PcValue.Holder.RUNNING)
+                .startsAs(PluginPoolTest::first).shown("").followsCaller().when(scope -> false).because("Mine.");
+        assertTrue(conditional.followsCaller(), "a later step keeps it");
+    }
+
+    @Test
+    void aTypePoolHasNoParameterAndNamesItsType() {
+        PluginPool<String> pool = PluginPool.fills(String.class).from(PluginPoolTest::devices);
+        assertEquals(Optional.empty(), pool.parameter());
+        assertEquals(String.class, pool.type());
+        assertEquals(List.of("pc-1", "pc-2", "pc-3"), pool.candidates(null));
+        assertEquals(Optional.empty(), pool.sharing(candidate -> 2).parameter(), "a later step keeps it");
+        assertEquals(Integer.class, PluginPool.fills(int.class).from(services -> List.of(1)).type());
+        assertThrows(NullPointerException.class, () -> PluginPool.fills((Class<String>) null));
+    }
+
     @Test
     void candidatesAreReadOnceEachAndNeverNull() {
         PluginPool<String> pool = PluginPool.fills(DEVICE).from(PluginPoolTest::devices);
-        assertEquals(DEVICE, pool.parameter());
+        assertEquals(Optional.of(DEVICE), pool.parameter());
+        assertEquals(String.class, pool.type());
         assertEquals(List.of("pc-1", "pc-2", "pc-3"), pool.candidates(null));
         assertEquals(List.of(), PluginPool.fills(DEVICE).from(services -> null).candidates(null));
         @SuppressWarnings({"unchecked", "rawtypes"})
@@ -142,7 +167,7 @@ class PluginPoolTest {
         PluginPool<String> plain = PluginPool.fills(DEVICE).from(PluginPoolTest::devices);
         plain.narrowedBy(PluginPoolTest::linked).offering(PluginPoolTest::offers);
         assertEquals(List.of("pc-1"), plain.left(List.of("pc-1"), PluginPool.Picks.NONE, null));
-        assertThrows(NullPointerException.class, () -> PluginPool.fills(null));
+        assertThrows(NullPointerException.class, () -> PluginPool.fills((ManagedParam<String>) null));
         assertThrows(NullPointerException.class, () -> PluginPool.fills(DEVICE).from(null));
         assertThrows(NullPointerException.class, () -> plain.narrowedBy(null));
         assertThrows(NullPointerException.class, () -> plain.offering(null));
