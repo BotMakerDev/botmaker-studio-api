@@ -15,6 +15,14 @@ be read against it:** a plugin's compiled `.class` files cannot be rewritten by 
 that an already-built plugin cannot survive is a **major** change, and one that only a Studio major release
 is allowed to make. Additions arrive as `default` methods.
 
+## [Unreleased]
+
+### Added
+
+- `ParameterWrite.rows(group, name, records, record)` and `ParameterWrite.Rows` (2026-12-01): a during-a-run
+  parameter holding a list of one record of a plugin's `ManagedOpenSet.OfRecords`, starting empty (the SDK keeps a
+  shaped readout's rows so, `List<Shapes.GoogleAccount>`). Compatible.
+
 ## [0.22.0] — 2026-11-30
 
 ### Added

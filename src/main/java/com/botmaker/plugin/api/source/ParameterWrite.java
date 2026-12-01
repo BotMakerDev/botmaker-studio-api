@@ -49,6 +49,15 @@ public final class ParameterWrite {
         return new ParameterWrite(group, name, start, List.of(), List.of());
     }
 
+    /**
+     * A list parameter, each element the record {@code record} of the set of records {@code records}, starting empty:
+     * {@code List<Shapes.Visit>}, the rows a screen shows of the user's own data (2026-12-01).
+     */
+    public static ParameterWrite rows(String group, String name, ManagedOpenSet.OfRecords records, String record) {
+        return new ParameterWrite(group, name, new Rows(Objects.requireNonNull(records, "records"),
+                Objects.requireNonNull(record, "record")), List.of(), List.of());
+    }
+
     /** This parameter with {@code mark} on its method. */
     public ParameterWrite marked(Mark mark) {
         List<Mark> more = new ArrayList<>(marks);
@@ -73,7 +82,10 @@ public final class ParameterWrite {
         return name;
     }
 
-    /** The starting value, a {@code String}, an {@code Integer} or a {@code Boolean}; its class gives the type. */
+    /**
+     * The starting value, a {@code String}, an {@code Integer} or a {@code Boolean}, its class giving the type; or
+     * {@link Rows}, an empty list of a record.
+     */
     public Object start() {
         return start;
     }
@@ -149,4 +161,7 @@ public final class ParameterWrite {
 
     /** A class-valued member: the class of {@code constant} in the set {@code classes}. */
     public record ClassOf(ManagedClasses<?> classes, PluginValues.Member constant) {}
+
+    /** A list parameter's type: the record {@code record} of the set {@code records}, by its simple name. */
+    public record Rows(ManagedOpenSet.OfRecords records, String record) {}
 }
