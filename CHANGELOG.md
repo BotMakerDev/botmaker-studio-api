@@ -24,9 +24,10 @@ is allowed to make. Additions arrive as `default` methods.
   shaped readout's rows so, `List<Shapes.GoogleAccount>`). Compatible.
 - **A pool for one of your types** (2026-11-30): `PluginPool.fills(GoogleAccount.class)` gives this PC's candidates
   for every parameter of the bot of exactly that type which changes outside a run. `PluginPool.type()` names what a
-  pool deals. Two pools for one type are refused. No host deals from a type pool yet.
+  pool deals. Two pools for one type are refused. The host deals each such parameter of one run a different
+  candidate.
 - **A parameter that follows its caller**: `ConditionStep.followsCaller()` and `ManagedParam.followsCaller()` — a
-  bot another bot calls takes that value from its caller's run. No host applies it yet.
+  bot another bot calls takes that value from its caller's run.
 
 ### Changed
 
