@@ -126,8 +126,8 @@ public abstract sealed class ManagedValue<T> permits ManagedMethod, ManagedParam
      * }</pre>
      *
      * <p>The parameter is a method of the plugin's group (2026-11-04): the {@code @Param} class named
-     * {@code in(…)}, which the host writes in the bot's {@code params/<groupId>/<artifactId>/} folder, private to
-     * each computer, with its committed starting copy under {@code starting-params/}. The method is named after
+     * {@code in(…)}, which the host writes in the bot's {@code params/<groupId>/<artifactId>/} folder. The method is
+     * named after
      * the id, camel-cased — {@code DO_SETUP} is {@code doSetup} — and marked with it,
      * {@code @SdkValue(SdkValue.Id.DO_SETUP) @Param.Shown(…) public boolean doSetup() { return true; }}. The host
      * appends it to the group whenever the group lacks a method carrying the id, and never lets the Parameters
