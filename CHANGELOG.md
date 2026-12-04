@@ -19,6 +19,19 @@ is allowed to make. Additions arrive as `default` methods.
 
 ### Added
 
+- Scopes and locks (2026-12-04, plan `2026-12-04-params-variants.md` phase 5c): `run.ScopeAxis` (a plugin's own enum,
+  `identity()` marking the axis values are kept per), `run.ScopePart`, `run.Scope` (`contains`, `project`) and
+  `run.Lock` (a scope and how many live runs may hold it at once). The host counts every bot's runs of this PC
+  together, value by value. `starts(Holder.class)` (`StartHolder`, `run.RunStart`): what a run about to start is, given
+  what it was dealt, its scope and the locks it holds its whole life. `run.RunLocks`: a lock a run takes while it
+  goes, refused while it is full, freed at the run's end.
+
+### Changed
+
+- **Breaking: `PluginPool.claiming` answers `Lock`s** (2026-12-04): a run dealt a candidate holds those locks, typed,
+  instead of text keys; `claimedWith` is `locksWith`. A plugin's run takes a lock while it goes through `RunLocks`,
+  no longer through `Claims`, which is the bot's own now.
+
 - `ParameterWrite.rows(group, name, records, record)` and `ParameterWrite.Rows` (2026-12-01): a during-a-run
   parameter holding a list of one record of a plugin's `ManagedOpenSet.OfRecords`, starting empty (the SDK keeps a
   shaped readout's rows so, `List<Shapes.GoogleAccount>`). Compatible.

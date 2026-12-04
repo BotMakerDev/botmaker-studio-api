@@ -197,18 +197,21 @@ class PluginPoolTest {
         assertThrows(NullPointerException.class, () -> once.sharing(null));
     }
 
+    enum Axis implements ScopeAxis { POINTER }
+
     @Test
-    void aCandidateHoldsTheKeysItsPoolClaimsWithIt() {
+    void aCandidateHoldsTheLocksItsPoolClaimsWithIt() {
+        Lock pointer = Lock.alone(Scope.of(Axis.POINTER, "pc-1"));
         PluginPool<String> once = PluginPool.fills(DEVICE).from(PluginPoolTest::devices);
         PluginPool<String> claiming = once.sharing(device -> PluginPool.Sharing.ANY)
                 .claiming((device, services) -> device.equals("pc-1")
-                        ? Arrays.asList("pointer:pc-1", null, " ", "pointer:pc-1") : null);
+                        ? Arrays.asList(pointer, null, Lock.alone(Scope.of(Axis.POINTER, "pc-1"))) : null);
 
-        assertEquals(List.of(), once.claimedWith("pc-1", null));
-        assertEquals(List.of("pointer:pc-1"), claiming.claimedWith("pc-1", null), "each once, none blank");
-        assertEquals(List.of(), claiming.claimedWith("pc-2", null), "null reads as none");
-        assertEquals(List.of("pointer:pc-1"), claiming.narrowedBy(PluginPoolTest::linked)
-                .offering((s, services) -> List.of()).sharing(device -> 1).claimedWith("pc-1", null),
+        assertEquals(List.of(), once.locksWith("pc-1", null));
+        assertEquals(List.of(pointer), claiming.locksWith("pc-1", null), "each once, none null");
+        assertEquals(List.of(), claiming.locksWith("pc-2", null), "null reads as none");
+        assertEquals(List.of(pointer), claiming.narrowedBy(PluginPoolTest::linked)
+                .offering((s, services) -> List.of()).sharing(device -> 1).locksWith("pc-1", null),
                 "the later steps keep it");
         assertEquals(PluginPool.Sharing.ANY, claiming.sharedBy("pc-1"), "it keeps the sharing");
         assertThrows(NullPointerException.class, () -> once.claiming(null));

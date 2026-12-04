@@ -15,6 +15,7 @@ import com.botmaker.plugin.api.run.StatusView;
 import com.botmaker.plugin.api.run.ReportView;
 import com.botmaker.plugin.api.run.RunEntry;
 import com.botmaker.plugin.api.run.RunOverlayPart;
+import com.botmaker.plugin.api.run.RunStart;
 import com.botmaker.plugin.api.slot.SlotEditor;
 import com.botmaker.plugin.api.source.ManagedValue;
 import com.botmaker.plugin.api.toolbar.ToolbarItem;
@@ -125,6 +126,11 @@ public non-sealed class DeclaredPlugin implements StudioPlugin {
     @Override
     public final List<PluginPool<?>> pools() {
         return declaration.pools();
+    }
+
+    @Override
+    public final List<RunStart> runStarts(PluginPool.Picks picks, StudioServices services) {
+        return declaration.starts(picks, services);
     }
 
     @Override

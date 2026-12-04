@@ -16,6 +16,7 @@ import com.botmaker.plugin.api.run.StatusView;
 import com.botmaker.plugin.api.run.ReportView;
 import com.botmaker.plugin.api.run.RunEntry;
 import com.botmaker.plugin.api.run.RunOverlayPart;
+import com.botmaker.plugin.api.run.RunStart;
 import com.botmaker.plugin.api.slot.SlotEditor;
 import com.botmaker.plugin.api.source.ManagedValue;
 import com.botmaker.plugin.api.toolbar.ToolbarItem;
@@ -92,6 +93,7 @@ public final class PluginDeclaration {
     private List<Class<? extends ReportViewHolder>> reportViewHolders = List.of();
     private List<Class<? extends RunEntryHolder>> runEntryHolders = List.of();
     private List<Class<? extends PoolHolder>> poolHolders = List.of();
+    private List<Class<? extends StartHolder>> startHolders = List.of();
     private List<Class<? extends CompanionHolder>> companionHolders = List.of();
     private List<Class<? extends RunViewHolder>> runViewHolders = List.of();
     private List<Class<? extends ReopenHolder>> reopenHolders = List.of();
@@ -125,6 +127,7 @@ public final class PluginDeclaration {
         copy.reportViewHolders = reportViewHolders;
         copy.runEntryHolders = runEntryHolders;
         copy.poolHolders = poolHolders;
+        copy.startHolders = startHolders;
         copy.companionHolders = companionHolders;
         copy.runViewHolders = runViewHolders;
         copy.reopenHolders = reopenHolders;
@@ -286,6 +289,18 @@ public final class PluginDeclaration {
     }
 
     /**
+     * The classes saying what each run is about to be once dealt: its scope and the locks it holds (2026-12-04) —
+     * {@link StudioPlugin#runStarts}.
+     *
+     * @throws IllegalArgumentException when no holder is given, or one is {@code null}, abstract or an inner class
+     */
+    @SafeVarargs
+    public final PluginDeclaration starts(Class<? extends StartHolder>... holders) {
+        List<Class<? extends StartHolder>> named = holders("starts", "MyStarts", holders);
+        return with(copy -> copy.startHolders = added(startHolders, named));
+    }
+
+    /**
      * The classes giving the tools it offers the AI assistant — {@link StudioPlugin#assistantTools()}.
      *
      * @throws IllegalArgumentException when no holder is given, or one is {@code null}, abstract or an inner class
@@ -436,6 +451,16 @@ public final class PluginDeclaration {
             }
         }
         return entries;
+    }
+
+    /** What each holder says of a run dealt {@code picks}, in order; {@code null} answers left out. */
+    List<RunStart> starts(PluginPool.Picks picks, StudioServices services) {
+        List<RunStart> made = new ArrayList<>();
+        for (Class<? extends StartHolder> holder : startHolders) {
+            RunStart start = built(holder).start(picks == null ? PluginPool.Picks.NONE : picks, services);
+            if (start != null) made.add(start);
+        }
+        return List.copyOf(made);
     }
 
     /** One new companion from each holder, a holder that gives none left out. */

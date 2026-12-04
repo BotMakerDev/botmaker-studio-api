@@ -123,23 +123,22 @@ public final class PluginPool<T> {
     }
 
     /**
-     * Says what else a run dealt one candidate holds alone (2026-11-27): keys as {@link
-     * com.botmaker.bot.pools.Claims#claim} names them, which no two live runs on this PC hold at once, a
-     * candidate shared or not. A desktop several games play on is shared, but its mouse goes to one run that takes it
-     * over: {@code .claiming((place, services) -> takesOver(services) ? List.of("pointer:this-pc/desktop") :
-     * List.of())}.
+     * Says what else a run dealt one candidate holds (2026-11-27; {@link Lock}s since 2026-12-04), a candidate shared
+     * or not. A desktop several games play on is shared, but its mouse goes to one run that takes it over:
+     * {@code .claiming((place, services) -> takesOver(services) ? List.of(Lock.alone(Scope.of(HostAxis.POINTER, pc)))
+     * : List.of())}.
      */
     @FunctionalInterface
     public interface Claiming<T> {
 
         /**
-         * The keys a run dealt {@code candidate} holds alone, none for most. The host deals the candidate only while
-         * every key is free: no live run holds or claims it, and no other row of the same dealing was dealt it. The
-         * run then holds them from its start, so its own {@code Claims.claim} of one is granted.
+         * The locks a run dealt {@code candidate} holds, none for most. The host deals the candidate only while every
+         * lock has room: fewer live runs hold it, with the rows of the same dealing, than its capacity. The run then
+         * holds them from its start, so its own {@link RunLocks#take} of one is granted.
          *
          * @param services the host's services, of the bot being started
          */
-        List<String> keys(T candidate, StudioServices services);
+        List<Lock> locks(T candidate, StudioServices services);
     }
 
     /**
@@ -274,8 +273,8 @@ public final class PluginPool<T> {
     }
 
     /**
-     * This pool, a run dealt some candidates holding keys alone beside them ({@link Claiming}). Without it a
-     * candidate holds nothing else.
+     * This pool, a run dealt some candidates holding locks beside them ({@link Claiming}). Without it a candidate
+     * holds nothing else.
      *
      * @throws NullPointerException for none
      */
@@ -308,15 +307,15 @@ public final class PluginPool<T> {
     }
 
     /**
-     * The keys a run dealt {@code candidate} holds alone, as the host reads them: none without a {@link #claiming};
-     * else what it answers, each once, blank and {@code null} keys dropped. A claiming that throws is not caught: the
-     * host fails the dealing with your plugin named, as it does for the candidates.
+     * The locks a run dealt {@code candidate} holds, as the host reads them: none without a {@link #claiming}; else
+     * what it answers, each once, {@code null} dropped. A claiming that throws is not caught: the host fails the
+     * dealing with your plugin named, as it does for the candidates.
      */
-    public List<String> claimedWith(T candidate, StudioServices services) {
+    public List<Lock> locksWith(T candidate, StudioServices services) {
         if (claiming == null) return List.of();
-        List<String> keys = claiming.keys(candidate, services);
-        if (keys == null) return List.of();
-        return keys.stream().filter(key -> key != null && !key.isBlank()).distinct().toList();
+        List<Lock> locks = claiming.locks(candidate, services);
+        if (locks == null) return List.of();
+        return locks.stream().filter(Objects::nonNull).distinct().toList();
     }
 
     /**

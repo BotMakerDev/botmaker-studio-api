@@ -15,6 +15,7 @@ import com.botmaker.plugin.api.run.StatusView;
 import com.botmaker.plugin.api.run.ReportView;
 import com.botmaker.plugin.api.run.RunEntry;
 import com.botmaker.plugin.api.run.RunOverlayPart;
+import com.botmaker.plugin.api.run.RunStart;
 import com.botmaker.plugin.api.slot.SlotEditor;
 import com.botmaker.plugin.api.source.ManagedValue;
 import com.botmaker.plugin.api.toolbar.ToolbarItem;
@@ -248,6 +249,15 @@ public sealed interface StudioPlugin permits DeclaredPlugin {
      * deals, with or without a bot open, so keep the pools in {@code static final} fields; no JavaFX is needed.
      */
     default List<PluginPool<?>> pools() {
+        return List.of();
+    }
+
+    /**
+     * What this plugin says of a run about to start, given what it was dealt ({@link RunStart}: its scope and the
+     * locks it holds), one from each {@link StartHolder}. Asked before every run a dealing starts, with or without a
+     * bot open; no JavaFX is needed.
+     */
+    default List<RunStart> runStarts(PluginPool.Picks picks, StudioServices services) {
         return List.of();
     }
 
