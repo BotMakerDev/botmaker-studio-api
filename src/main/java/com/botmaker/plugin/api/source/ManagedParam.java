@@ -9,6 +9,7 @@ import com.botmaker.plugin.api.value.Ref;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.lang.reflect.Type;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
@@ -27,10 +28,13 @@ public final class ManagedParam<T> extends ManagedValue<T> {
     private final String description;
     private final Predicate<? super ParamScope> applies;
     private final boolean followsCaller;
+    private final Method applier;
 
     private ManagedParam(Key key, String holder, Class<T> type, Type form, T initial, String description,
-                         Predicate<? super ParamScope> applies, boolean followsCaller, String reason) {
+                         Predicate<? super ParamScope> applies, boolean followsCaller, String reason,
+                         Method applier) {
         super(key, holder, type, reason);
+        this.applier = applier;
         this.form = form;
         this.initial = initial;
         this.description = description;
@@ -44,6 +48,14 @@ public final class ManagedParam<T> extends ManagedValue<T> {
      */
     public boolean followsCaller() {
         return followsCaller;
+    }
+
+    /**
+     * The plugin's method that takes this parameter's value for a run, {@link ConditionStep#appliedBy} says; empty
+     * when the plugin reads the parameter itself.
+     */
+    public Optional<Method> applier() {
+        return Optional.ofNullable(applier);
     }
 
     /**
@@ -157,7 +169,7 @@ public final class ManagedParam<T> extends ManagedValue<T> {
          */
         public ConditionStep<T> shown(String description) {
             return new ConditionStep<>(new ManagedParam<>(key, holder, type, form, initial,
-                    description == null ? "" : description, null, false, null));
+                    description == null ? "" : description, null, false, null, null));
         }
     }
 
@@ -201,13 +213,34 @@ public final class ManagedParam<T> extends ManagedValue<T> {
             return new ConditionStep<>(shown.with(applies, shown.followsCaller, null));
         }
 
+        /**
+         * The plugin's own method that takes this parameter's value for a run, {@code InstalledGame::usePlace}: a
+         * {@code static} method of one argument, which the plugin's runtime calls once with the run's value before the
+         * bot's {@code main}. The value is the run's, not the declaration's default: what the user stored, what a pool
+         * dealt, what the caller handed on or set. Without it the plugin reads the parameter itself.
+         *
+         * @throws IllegalArgumentException when {@code applier} is no method reference
+         */
+        public ConditionStep<T> appliedBy(Ref.Void1<T> applier) {
+            if (!(Ref.resolve(applier) instanceof Method method) || method.getParameterCount() != 1) {
+                throw new IllegalArgumentException(shown.key().id() + ": appliedBy names a method of one argument");
+            }
+            return new ConditionStep<>(shown.with(shown.applies, shown.followsCaller, null, method));
+        }
+
         /** What owns this parameter and where to change it instead. */
         public ManagedParam<T> because(String reason) {
-            return shown.with(shown.applies, shown.followsCaller, requireText(reason, "reason"));
+            return shown.with(shown.applies, shown.followsCaller, requireText(reason, "reason"), shown.applier);
         }
     }
 
     private ManagedParam<T> with(Predicate<? super ParamScope> applies, boolean followsCaller, String reason) {
-        return new ManagedParam<>(key(), holder(), type(), form, initial, description, applies, followsCaller, reason);
+        return with(applies, followsCaller, reason, applier);
+    }
+
+    private ManagedParam<T> with(Predicate<? super ParamScope> applies, boolean followsCaller, String reason,
+                                 Method applier) {
+        return new ManagedParam<>(key(), holder(), type(), form, initial, description, applies, followsCaller, reason,
+                applier);
     }
 }

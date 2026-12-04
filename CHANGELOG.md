@@ -19,6 +19,10 @@ is allowed to make. Additions arrive as `default` methods.
 
 ### Added
 
+- `ManagedParam.ConditionStep.appliedBy(Ref.Void1<T>)` and `ManagedParam.applier()` (2026-12-04): a plugin names its
+  own `static` method of one argument that takes the parameter's value for a run, which the plugin's runtime calls
+  once with the run's value (the user's stored one, a pool's, the caller's) before the bot's `main`. Compatible; a
+  plugin that declares none reads the parameter itself, as before.
 - `ParameterWrite.rows(group, name, records, record)` and `ParameterWrite.Rows` (2026-12-01): a during-a-run
   parameter holding a list of one record of a plugin's `ManagedOpenSet.OfRecords`, starting empty (the SDK keeps a
   shaped readout's rows so, `List<Shapes.GoogleAccount>`). Compatible.
