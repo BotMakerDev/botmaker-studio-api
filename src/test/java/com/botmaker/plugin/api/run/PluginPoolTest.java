@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -92,18 +91,6 @@ class PluginPoolTest {
                 return parameter == ACCOUNT ? Optional.ofNullable(parameter.cast(name)) : Optional.empty();
             }
         };
-    }
-
-    static final ManagedParam<String> FOLLOWING = ManagedValue.param(PcValue.Id.DEVICE).in(PcValue.Holder.RUNNING)
-            .startsAs(PluginPoolTest::first).shown("").followsCaller().because("Mine.");
-
-    @Test
-    void aParameterFollowsItsCallerOnlyWhenSaid() {
-        assertFalse(DEVICE.followsCaller());
-        assertTrue(FOLLOWING.followsCaller());
-        ManagedParam<String> conditional = ManagedValue.param(PcValue.Id.DEVICE).in(PcValue.Holder.RUNNING)
-                .startsAs(PluginPoolTest::first).shown("").followsCaller().when(scope -> false).because("Mine.");
-        assertTrue(conditional.followsCaller(), "a later step keeps it");
     }
 
     @Test

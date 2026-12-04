@@ -102,9 +102,9 @@ maintainer's call, over a toolkit builder: a plugin needs no toolkit to declare 
   `PluginPool.fills(GoogleAccount.class).from(SdkPools::googleAccounts)` fills every parameter of the bot whose type
   is exactly that one and which changes outside a run. It has no `parameter()` (an empty `Optional`); `type()` says
   what it deals for either form. Two pools for one type are refused.
-- **A parameter that follows its caller** (2026-11-30): `….shown("…").followsCaller().because("…")` — a called bot
-  takes the value its caller's run has. Said by the plugin because only it knows which values belong to the run (the
-  place it plays) and which to the bot (what it launches).
+- No parameter follows its caller (2026-12-04, plan `2026-12-04-params-variants.md` phase 5): `followsCaller()` and
+  `appliedBy` went before any release. A called bot's values are the top bot's, kept for it in the top's private
+  project and compiled before the run starts; a plugin parameter a call tree shares is one edit there.
 
 `StudioPlugin` is sealed to `DeclaredPlugin` and every surface method of `DeclaredPlugin` is `final`
 (2026-10-27, 2026-10-28): there is no second way to be a plugin, so nobody has to know which methods to

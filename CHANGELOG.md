@@ -19,10 +19,6 @@ is allowed to make. Additions arrive as `default` methods.
 
 ### Added
 
-- `ManagedParam.ConditionStep.appliedBy(Ref.Void1<T>)` and `ManagedParam.applier()` (2026-12-04): a plugin names its
-  own `static` method of one argument that takes the parameter's value for a run, which the plugin's runtime calls
-  once with the run's value (the user's stored one, a pool's, the caller's) before the bot's `main`. Compatible; a
-  plugin that declares none reads the parameter itself, as before.
 - `ParameterWrite.rows(group, name, records, record)` and `ParameterWrite.Rows` (2026-12-01): a during-a-run
   parameter holding a list of one record of a plugin's `ManagedOpenSet.OfRecords`, starting empty (the SDK keeps a
   shaped readout's rows so, `List<Shapes.GoogleAccount>`). Compatible.
@@ -30,8 +26,6 @@ is allowed to make. Additions arrive as `default` methods.
   for every parameter of the bot of exactly that type which changes outside a run. `PluginPool.type()` names what a
   pool deals. Two pools for one type are refused. The host deals each such parameter of one run a different
   candidate.
-- **A parameter that follows its caller**: `ConditionStep.followsCaller()` and `ManagedParam.followsCaller()` — a
-  bot another bot calls takes that value from its caller's run.
 
 ### Changed
 
