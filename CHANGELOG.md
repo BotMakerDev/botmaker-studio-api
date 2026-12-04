@@ -19,6 +19,11 @@ is allowed to make. Additions arrive as `default` methods.
 
 ### Added
 
+- A scope's key parts (2026-12-05, plan `2026-12-04-params-variants.md` phase 5d): `Scope.andKey(typeName)` and
+  `ScopePart.key(typeName)` name a key type the bot's author made (bot-api's `Key`) by binary name, its value left to
+  the host, which fills it from the run's parameter of that type. A lock whose key the run lacks is not taken.
+  `ScopePart.axis()` and `axisType()` answer an `Optional`, empty for a key part, and `ScopePart.key()` its type name.
+  `starts(…)` is asked for a lone run too, with no picks.
 - Scopes and locks (2026-12-04, plan `2026-12-04-params-variants.md` phase 5c): `run.ScopeAxis` (a plugin's own enum,
   `identity()` marking the axis values are kept per), `run.ScopePart`, `run.Scope` (`contains`, `project`) and
   `run.Lock` (a scope and how many live runs may hold it at once). The host counts every bot's runs of this PC

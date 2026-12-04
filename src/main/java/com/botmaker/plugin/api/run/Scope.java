@@ -65,10 +65,20 @@ public final class Scope {
         return and(ScopePart.of(axis, value));
     }
 
+    /**
+     * This scope and the run's value of the key type {@code typeName}, after its parts: a session lock's
+     * {@code (world, account, Server)} names the bot's {@code Server} so. The host fills it from the run.
+     *
+     * @throws IllegalArgumentException for a key it has a part of already, or as {@link ScopePart#key} throws
+     */
+    public Scope andKey(String typeName) {
+        return and(ScopePart.key(typeName));
+    }
+
     private Scope and(ScopePart part) {
         Objects.requireNonNull(part, "part");
-        if (axes().contains(part.axis())) {
-            throw new IllegalArgumentException("A scope has one part on " + part.axis().name());
+        if (parts.stream().anyMatch(had -> had.slot().equals(part.slot()))) {
+            throw new IllegalArgumentException("A scope has one part on " + part);
         }
         List<ScopePart> more = new ArrayList<>(parts);
         more.add(part);
@@ -80,9 +90,14 @@ public final class Scope {
         return parts;
     }
 
-    /** The axes of its parts. */
+    /** The axes of its parts on an axis. */
     public Set<ScopeAxis> axes() {
-        return parts.stream().map(ScopePart::axis).collect(Collectors.toUnmodifiableSet());
+        return parts.stream().flatMap(part -> part.axis().stream()).collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** The key types of its key parts, by binary name. */
+    public Set<String> keys() {
+        return parts.stream().flatMap(part -> part.key().stream()).collect(Collectors.toUnmodifiableSet());
     }
 
     /** Whether it has a part on every one of {@code axes}. */
@@ -90,10 +105,10 @@ public final class Scope {
         return axes().containsAll(axes);
     }
 
-    /** Its parts on {@code axes}, in its own order: the scope of a lock or a fact group of that shape. */
+    /** Its parts on {@code axes}, in its own order, key parts left out: the scope of a lock of that shape. */
     public Scope project(Set<? extends ScopeAxis> axes) {
         Set<ScopeAxis> kept = new HashSet<>(axes);
-        return new Scope(parts.stream().filter(part -> kept.contains(part.axis())).toList());
+        return new Scope(parts.stream().filter(part -> part.axis().filter(kept::contains).isPresent()).toList());
     }
 
     /** Whether it has no part. */
