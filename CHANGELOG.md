@@ -19,9 +19,11 @@ is allowed to make. Additions arrive as `default` methods.
 
 ### Added
 
-- `Runs.start(RunEntry, Map, List<String> pins)` (2026-12-06, plan `2026-12-06-tool-walks-and-rests.md` phase 1): every
-  lone run is now dealt a row of the bot's pools, and a plugin pins part of it (`place=…`), so its tool runs its entry
-  on what its user looks at. A `default` calling the two-argument start: compatible.
+- `Runs.start(RunEntry, Map, List<Pin> pins)` (2026-12-06, plan `2026-12-06-tool-walks-and-rests.md` phase 1): every
+  lone run is now dealt a row of the bot's pools, and a plugin pins part of it, so its tool runs its entry on what its
+  user looks at. A `default` calling the two-argument start: compatible. A pin is `run.Pin`: `Pin.of(pool, value)`, a
+  value of one of the plugin's pools that the host writes as the dealing does, or `Pin.written(text)`, a pin its user
+  wrote, handed on unread; a plugin never writes a value as Java.
 
 - A scope's key parts (2026-12-05, plan `2026-12-04-params-variants.md` phase 5d): `Scope.andKey(typeName)` and
   `ScopePart.key(typeName)` name a key type the bot's author made (bot-api's `Key`) by binary name, its value left to
