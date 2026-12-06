@@ -6,6 +6,7 @@ package com.botmaker.plugin.api;
 import com.botmaker.plugin.api.run.RunEntry;
 import com.botmaker.plugin.api.run.RunProperty;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -71,6 +72,20 @@ public interface Runs {
      */
     default void start(RunEntry entry, Map<String, ?> arguments) {
         if (arguments == null || arguments.isEmpty()) start(entry);
+    }
+
+    /**
+     * Requests a run of {@code entry} with {@code arguments}, as {@link #start(RunEntry, Map)} does, its row of the
+     * bot's pools dealt with {@code pins}: each {@code pool=value}, the pool by the parameter it fills and the value as
+     * the run's dry dealing writes it ({@code place=Pixel 7}). What a plugin's tool calls to run its entry on what its
+     * user is looking at (the device a map tool watches), where the dealer's own pick would be another.
+     *
+     * <p>Every run is dealt a row; a pin only fixes part of it. Asynchronous and advisory like
+     * {@link #start(RunEntry)}: refused, said on the status line, when a pin names no free candidate or does not read.
+     * {@code null} or empty pins is {@link #start(RunEntry, Map)}, which this default calls on a host that deals none.
+     */
+    default void start(RunEntry entry, Map<String, ?> arguments, List<String> pins) {
+        start(entry, arguments);
     }
 
     /** Requests that a running bot stop. Advisory and asynchronous, exactly like {@link #start()}. */
