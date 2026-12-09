@@ -6,8 +6,11 @@ package com.botmaker.plugin.api.source;
 import com.botmaker.plugin.api.slot.ValueContext;
 import com.botmaker.plugin.api.value.Ref;
 
+import com.botmaker.bot.calls.CalledBot;
+
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -676,6 +679,15 @@ public interface PluginValues {
      */
     default Optional<String> forgetRunParameter(String group, String name) {
         return Optional.of(NO_SOURCE_TREE);
+    }
+
+    /**
+     * The bots this bot links to call, each by the name of its constant in the host's {@code calls/Bots.java}
+     * ({@code GOOGLE_CHOOSE_ACCOUNT}), in the pom's order: a plugin's value holding one of them is written as that
+     * constant. None on a host with no project.
+     */
+    default Map<String, CalledBot> calledBots() {
+        return Map.of();
     }
 
     /** What every write answers on a host with no project behind it. */

@@ -19,6 +19,9 @@ is allowed to make. Additions arrive as `default` methods.
 
 ### Added
 
+- `PluginValues.calledBots()` (2026-12-09): the bots the bot links to call, by their constant's name in the host's
+  `calls/Bots.java`, so a plugin's tool can hold one (the SDK's `edit_plan press then=`). A compatible default.
+
 - **`PluginPool.lentToCalls()`** (2026-12-09): the pool's pick is lent to every bot the run calls that declares the
   same parameter, laid over the values its top keeps for it; `isLentToCalls()` reads it. Compatible.
 
