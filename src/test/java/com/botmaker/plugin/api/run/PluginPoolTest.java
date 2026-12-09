@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -102,6 +103,18 @@ class PluginPoolTest {
         assertEquals(Optional.empty(), pool.sharing(candidate -> 2).parameter(), "a later step keeps it");
         assertEquals(Integer.class, PluginPool.fills(int.class).from(services -> List.of(1)).type());
         assertThrows(NullPointerException.class, () -> PluginPool.fills((Class<String>) null));
+    }
+
+    @Test
+    void aPoolIsLentToCallsOnlyWhenItSaysSoAndEveryLaterStepKeepsIt() {
+        PluginPool<String> pool = PluginPool.fills(DEVICE).from(PluginPoolTest::devices);
+        assertFalse(pool.isLentToCalls());
+        PluginPool<String> lent = pool.lentToCalls();
+        assertTrue(lent.isLentToCalls());
+        assertFalse(pool.isLentToCalls(), "a step returns a new pool");
+        assertTrue(lent.sharing(candidate -> 2).claiming((candidate, services) -> List.of())
+                .noting((candidate, picks, services) -> "").narrowedBy((given, picks, services) -> given)
+                .offering((shortfall, services) -> List.of()).isLentToCalls());
     }
 
     @Test

@@ -179,9 +179,11 @@ public final class PluginPool<T> {
     private final Sharing<T> sharing;
     private final Claiming<T> claiming;
     private final Noting<T> noting;
+    private final boolean lent;
 
     private PluginPool(ManagedParam<T> parameter, Class<T> type, Candidates<T> candidates, Narrowing<T> narrowing,
-                       Offers offers, Sharing<T> sharing, Claiming<T> claiming, Noting<T> noting) {
+                       Offers offers, Sharing<T> sharing, Claiming<T> claiming, Noting<T> noting, boolean lent) {
+        this.lent = lent;
         this.sharing = sharing;
         this.claiming = claiming;
         this.noting = noting;
@@ -235,7 +237,7 @@ public final class PluginPool<T> {
          */
         public PluginPool<T> from(Candidates<T> candidates) {
             return new PluginPool<>(parameter, type, Objects.requireNonNull(candidates, "candidates"), null, null,
-                    null, null, null);
+                    null, null, null, false);
         }
     }
 
@@ -247,7 +249,7 @@ public final class PluginPool<T> {
      */
     public PluginPool<T> narrowedBy(Narrowing<T> narrowing) {
         return new PluginPool<>(parameter, type, candidates, Objects.requireNonNull(narrowing, "narrowing"), offers,
-                sharing, claiming, noting);
+                sharing, claiming, noting, lent);
     }
 
     /**
@@ -258,7 +260,7 @@ public final class PluginPool<T> {
      */
     public PluginPool<T> offering(Offers offers) {
         return new PluginPool<>(parameter, type, candidates, narrowing, Objects.requireNonNull(offers, "offers"),
-                sharing, claiming, noting);
+                sharing, claiming, noting, lent);
     }
 
     /**
@@ -269,7 +271,7 @@ public final class PluginPool<T> {
      */
     public PluginPool<T> sharing(Sharing<T> sharing) {
         return new PluginPool<>(parameter, type, candidates, narrowing, offers,
-                Objects.requireNonNull(sharing, "sharing"), claiming, noting);
+                Objects.requireNonNull(sharing, "sharing"), claiming, noting, lent);
     }
 
     /**
@@ -280,7 +282,7 @@ public final class PluginPool<T> {
      */
     public PluginPool<T> claiming(Claiming<T> claiming) {
         return new PluginPool<>(parameter, type, candidates, narrowing, offers, sharing,
-                Objects.requireNonNull(claiming, "claiming"), noting);
+                Objects.requireNonNull(claiming, "claiming"), noting, lent);
     }
 
     /**
@@ -291,7 +293,23 @@ public final class PluginPool<T> {
      */
     public PluginPool<T> noting(Noting<T> noting) {
         return new PluginPool<>(parameter, type, candidates, narrowing, offers, sharing, claiming,
-                Objects.requireNonNull(noting, "noting"));
+                Objects.requireNonNull(noting, "noting"), lent);
+    }
+
+    /**
+     * This pool, its pick lent to every bot the run calls (2026-12-09): a called bot that declares the same parameter
+     * runs on the caller's pick, over any value its top keeps for it; only the call's own set comes after. For what a
+     * called bot must share with its caller, such as where it plays. Without it a called bot has the pick only while
+     * nothing it keeps says otherwise. A pool for a type ({@link #fills(Class)}) is never lent: a called bot's own
+     * parameters of the type are each dealt their own pick, and this step changes nothing there.
+     */
+    public PluginPool<T> lentToCalls() {
+        return new PluginPool<>(parameter, type, candidates, narrowing, offers, sharing, claiming, noting, true);
+    }
+
+    /** Whether this pool's pick is lent to the bots the run calls ({@link #lentToCalls}). */
+    public boolean isLentToCalls() {
+        return lent;
     }
 
     /**
