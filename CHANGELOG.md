@@ -19,6 +19,13 @@ is allowed to make. Additions arrive as `default` methods.
 
 ### Added
 
+- `value.weave.Weaver`: the build step `botmaker-plugin-parent` runs over a plugin's compiled classes. Every link and
+  factory records its call in bot-api's `Chains`, and every value type gets a `$named(String)` reference for a bot's
+  constant, so the host can read and write the plugin's values as the calls that built them, with nothing from the
+  plugin's author. A sealed interface hands its name to a permitted class: a permitted class of its own would break
+  a bot's exhaustive `switch`. Each woven class keeps its calls in a field of its own (`Chains.Recorded`), and each
+  wrapper loads its `Method` once as a dynamic constant: about 150 ns per recorded call.
+
 - `PluginValues.calledBots()` (2026-12-09): the bots the bot links to call, by their constant's name in the host's
   `calls/Bots.java`, so a plugin's tool can hold one (the SDK's `edit_plan press then=`). A compatible default.
 
