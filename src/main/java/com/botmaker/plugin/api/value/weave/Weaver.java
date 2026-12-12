@@ -13,6 +13,7 @@ import java.lang.classfile.ClassModel;
 import java.lang.classfile.ClassTransform;
 import java.lang.classfile.Interfaces;
 import java.lang.classfile.MethodModel;
+import java.lang.classfile.MethodTransform;
 import java.lang.constant.ClassDesc;
 import java.lang.reflect.AccessFlag;
 import java.nio.file.Files;
@@ -93,23 +94,28 @@ public final class Weaver {
                 ClassHierarchyResolver.ofResourceParsing(desc -> Optional.ofNullable(bytes.get(desc))
                                 .map(ByteArrayInputStream::new).orElse(null))
                         .orElse(ClassHierarchyResolver.defaultResolver())));
+        ConstructionSites sites = new ConstructionSites(models, model ->
+                model.thisClass().asInternalName().startsWith(prefix)
+                        && types.recordsConstruction(model.thisClass().asSymbol()));
         Map<String, byte[]> out = new LinkedHashMap<>();
         for (ClassModel model : models) {
-            if (!model.thisClass().asInternalName().startsWith(prefix)) continue;
-            weave(writer, model, types, out);
+            // Constructions are recorded wherever they are made; links and names only under the prefix.
+            weave(writer, model, types, sites, model.thisClass().asInternalName().startsWith(prefix), out);
         }
         return out;
     }
 
-    private static void weave(ClassFile writer, ClassModel model, PluginTypes types, Map<String, byte[]> out) {
+    private static void weave(ClassFile writer, ClassModel model, PluginTypes types, ConstructionSites sites,
+                              boolean ownTypes, Map<String, byte[]> out) {
         if (PluginTypes.woven(model)) return;
         ClassDesc self = model.thisClass().asSymbol();
         boolean isInterface = model.flags().has(AccessFlag.INTERFACE);
-        Set<String> links = model.methods().stream().filter(m -> LinkWrappers.isLink(m, model, types))
-                .map(Weaver::key).collect(Collectors.toSet());
-        boolean named = types.getsName(self);
-        boolean keeps = types.keepsCalls(self);
-        if (links.isEmpty() && !named && !keeps) return;
+        Set<String> links = !ownTypes ? Set.of() : model.methods().stream()
+                .filter(m -> LinkWrappers.isLink(m, model, types)).map(Weaver::key).collect(Collectors.toSet());
+        boolean named = ownTypes && types.getsName(self);
+        boolean keeps = ownTypes && types.keepsCalls(self);
+        boolean builds = sites.any(model);
+        if (links.isEmpty() && !named && !keeps && !builds) return;
         MethodModel ownEquals = named && !isInterface ? declared(model, "equals") : null;
         MethodModel ownHashCode = named && !isInterface ? declared(model, "hashCode") : null;
         Set<String> moved = Stream.of(ownEquals, ownHashCode).filter(Objects::nonNull).map(Weaver::key)
@@ -131,6 +137,9 @@ public final class Weaver {
                             | ClassFile.ACC_PRIVATE | ClassFile.ACC_SYNTHETIC;
                     builder.withMethod(name, method.methodTypeSymbol(), flags,
                             mb -> mb.with(method.code().orElseThrow()));
+                } else if (element instanceof MethodModel method && builds && sites.any(model, method)) {
+                    // A link's body keeps its constructions unrecorded: its own call is what the chain keeps.
+                    builder.transformMethod(method, MethodTransform.transformingCode(sites.transform(model)));
                 } else {
                     builder.with(element);
                 }

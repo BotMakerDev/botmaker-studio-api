@@ -31,7 +31,7 @@ public final class ExampleTypes implements TypeHolder {
     public static final DeclaredCallType<Greeting> GREETING = PluginType.value(Greeting.class)
             .fresh(() -> Greeting.to("world"))         // what a new one is
             .editor(() -> GreetingEditor::of)          // how a person edits one
-            .writtenAs(Greeting::to);                  // its Java: the factory, then each @Link
+            .writtenAs(Greeting::to);                  // its Java: the factory, then the calls each value recorded
 
     @Override
     public List<PluginType<?>> types() {

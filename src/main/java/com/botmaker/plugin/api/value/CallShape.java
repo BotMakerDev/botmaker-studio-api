@@ -14,15 +14,11 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -30,16 +26,16 @@ import java.util.function.Supplier;
 
 /**
  * What a declared call is made of — the factory, how a value comes apart, how it is built back, the constants
- * a value equal to one is written as, the withers chained after it — and the derivations that let a
- * declaration state only the factory and the parts. Immutable; every {@code with} answers a copy.
+ * a value equal to one is written as — and the derivations that let a declaration state only the factory and the
+ * parts. Immutable; every {@code with} answers a copy. A plugin type's links are not declared: the build records the
+ * calls that made a value (spec {@code 2026-12-11-recorded-chains-design.md}).
  *
- * <p>{@code parts}, {@code components} and {@code build} are the factory's alone; {@link #allParts},
- * {@link #taken} and {@link #built} add one part per wither after them ({@link Wither}). {@code held} has one
- * entry per accessor, the {@link Held} part standing there or {@code null} for a plain accessor.
+ * <p>{@code held} has one entry per accessor, the {@link Held} part standing there or {@code null} for a plain
+ * accessor.
  */
 record CallShape<T>(Class<T> type, Executable factory, List<Class<?>> parts,
                     Function<T, List<Object>> components, Function<List<Object>, T> build, List<Field> constants,
-                    List<Wither<T>> withers, Predicate<? super T> writes, List<Held<?, ?>> held) {
+                    Predicate<? super T> writes, List<Held<?, ?>> held) {
 
     /** A call to {@code factory}, taken apart by {@code accessors} in its part order and built back by invoking it. */
     static <T> CallShape<T> of(Class<T> type, Ref factory, boolean spreadLast, List<Function<? super T, ?>> accessors) {
@@ -48,15 +44,6 @@ record CallShape<T>(Class<T> type, Executable factory, List<Class<?>> parts,
 
     static <T> CallShape<T> of(Class<T> type, Executable factory, boolean spreadLast,
                                List<Function<? super T, ?>> accessors) {
-        return of(type, factory, spreadLast, accessors, Set.of());
-    }
-
-    /**
-     * As {@link #of(Class, Executable, boolean, List)}, with every {@link Link} of the type chained after the
-     * factory but those read by a method named in {@code readByFactory}: a part the factory already takes.
-     */
-    static <T> CallShape<T> of(Class<T> type, Executable factory, boolean spreadLast,
-                               List<Function<? super T, ?>> accessors, Set<String> readByFactory) {
         List<Class<?>> parts = partsOf(factory);
         if (accessors.size() != parts.size()) {
             throw new IllegalArgumentException(name(factory) + " takes " + parts.size() + " parts and "
@@ -72,13 +59,8 @@ record CallShape<T>(Class<T> type, Executable factory, List<Class<?>> parts,
             throw new IllegalArgumentException(name(factory) + " is varargs, so its parts have no fixed places for a"
                     + " Held part");
         }
-        List<Wither<T>> links = links(type, readByFactory);
-        if (factory.isVarArgs() && !links.isEmpty()) {
-            throw new IllegalArgumentException(name(factory) + " is varargs, so the @Link methods of "
-                    + type.getName() + " have no place after its parts");
-        }
         return new CallShape<>(type, factory, parts, taking(accessors, spreadLast),
-                handing(accessors, invoking(type, factory)), List.of(), links, value -> true,
+                handing(accessors, invoking(type, factory)), List.of(), value -> true,
                 Collections.unmodifiableList(held));
     }
 
@@ -122,98 +104,6 @@ record CallShape<T>(Class<T> type, Executable factory, List<Class<?>> parts,
 
     /** A part's reader: the method's name, and the method as a function of the value. */
     record Read<T>(String name, Function<? super T, ?> get) {
-    }
-
-    /**
-     * Every method of {@code type} marked {@link Link}, on itself or on a method it overrides, as a link read by
-     * its pair: {@code x(A)} by {@code x()} (or {@code isX()} for a {@code boolean}), the flag {@code x()} by
-     * {@code isX()} — but those whose reader is named in {@code readByFactory}, a part the factory takes already.
-     * In the order of their readers among a record's components, then by name.
-     *
-     * @throws IllegalArgumentException for a marked method with no reader, or that is no link of the type
-     */
-    static <T> List<Wither<T>> links(Class<T> type, Set<String> readByFactory) {
-        List<Method> marks = marks(type);
-        if (marks.isEmpty()) return List.of();
-        record Found<T>(Wither<T> link, String reader) {
-        }
-        List<Found<T>> found = new ArrayList<>();
-        for (Method method : type.getMethods()) {
-            if (Modifier.isStatic(method.getModifiers()) || method.isBridge() || method.isSynthetic()
-                    || !marked(method, marks)) {
-                continue;
-            }
-            String what = type.getName() + "." + method.getName();
-            if (method.getParameterCount() > 1) {
-                throw new IllegalArgumentException(what + " is marked @Link and takes " + method.getParameterCount()
-                        + " arguments, where a link takes the one part it sets, or none for a flag");
-            }
-            if (!type.isAssignableFrom(method.getReturnType())) {
-                throw new IllegalArgumentException(what + " is marked @Link and answers a "
-                        + method.getReturnType().getName() + ": override it in " + type.getName() + " answering a "
-                        + type.getSimpleName() + ", so a bot's chain keeps its type");
-            }
-            boolean flag = method.getParameterCount() == 0;
-            // A varargs link, .serves(Goal...), is read by a list of its elements, or by the array it takes.
-            Read<T> reader = flag ? reader(type, "is" + capital(method.getName()), boolean.class)
-                    : method.isVarArgs() ? Optional.ofNullable(method(type, method.getName(), List.class))
-                    .orElseGet(() -> method(type, method.getName(), method.getParameterTypes()[0]))
-                    : reader(type, method.getName(), method.getParameterTypes()[0]);
-            if (reader == null) {
-                throw new IllegalArgumentException(what + " is marked @Link but " + type.getName() + " has no public "
-                        + (flag ? "boolean is" + capital(method.getName()) + "()"
-                        : method.getName() + "() answering a " + (method.isVarArgs() ? "List or "
-                        + method.getParameterTypes()[0].getName() : method.getParameterTypes()[0].getName()))
-                        + " to read its part by: rename the reader, or declare the link with .with/.flag");
-            }
-            if (readByFactory.contains(reader.name())) continue;
-            found.add(new Found<>(Wither.linked(type, method, reader.get()), reader.name()));
-        }
-        List<String> components = type.isRecord()
-                ? Arrays.stream(type.getRecordComponents()).map(RecordComponent::getName).toList() : List.of();
-        return found.stream()
-                .sorted(Comparator.<Found<T>>comparingInt(each -> {
-                    int at = components.indexOf(each.reader());
-                    return at < 0 ? Integer.MAX_VALUE : at;
-                }).thenComparing(each -> each.link().method().getName()))
-                .map(Found::link)
-                .toList();
-    }
-
-    /** Every method marked {@link Link} declared by {@code type} or any of its supertypes. */
-    private static List<Method> marks(Class<?> type) {
-        List<Method> out = new ArrayList<>();
-        List<Class<?>> pending = new ArrayList<>(List.of(type));
-        Set<Class<?>> seen = new HashSet<>();
-        while (!pending.isEmpty()) {
-            Class<?> at = pending.removeLast();
-            if (at == null || !seen.add(at)) continue;
-            for (Method method : at.getDeclaredMethods()) {
-                if (!method.isBridge() && method.isAnnotationPresent(Link.class)) out.add(method);
-            }
-            pending.add(at.getSuperclass());
-            pending.addAll(List.of(at.getInterfaces()));
-        }
-        return out;
-    }
-
-    /**
-     * Whether {@code method} is one of {@code marks} or overrides one: same name and count, each parameter taking
-     * what the mark's does — so a mark on a generic supertype's {@code scaled(P)} covers {@code scaled(Size)}.
-     */
-    private static boolean marked(Method method, List<Method> marks) {
-        for (Method mark : marks) {
-            if (!mark.getName().equals(method.getName()) || mark.getParameterCount() != method.getParameterCount()) {
-                continue;
-            }
-            if (!mark.getDeclaringClass().isAssignableFrom(method.getDeclaringClass())) continue;
-            boolean fits = true;
-            for (int i = 0; i < mark.getParameterCount(); i++) {
-                fits &= mark.getParameterTypes()[i].isAssignableFrom(method.getParameterTypes()[i]);
-            }
-            if (fits) return true;
-        }
-        return false;
     }
 
     /** The reader of a part named {@code name} taking a {@code part}: {@code name()}, or {@code isName()} for a boolean. */
@@ -266,23 +156,20 @@ record CallShape<T>(Class<T> type, Executable factory, List<Class<?>> parts,
                 }
             });
         }
-        Set<String> read = new HashSet<>();
-        for (RecordComponent field : fields) read.add(field.getName());
         try {
-            return of(type, type.getConstructor(parameters), false, accessors, read);
+            return of(type, type.getConstructor(parameters), false, accessors);
         } catch (NoSuchMethodException e) {
             throw new IllegalArgumentException(type.getName() + " is not a public record", e);
         }
     }
 
-    /** This shape with the four parts a declaration's steps change; the factory and how it comes apart stay. */
-    private CallShape<T> copy(Function<List<Object>, T> build, List<Field> constants, List<Wither<T>> withers,
-                              Predicate<? super T> writes) {
-        return new CallShape<>(type, factory, parts, components, build, constants, withers, writes, held);
+    /** This shape with the three parts a declaration's steps change; the factory and how it comes apart stay. */
+    private CallShape<T> copy(Function<List<Object>, T> build, List<Field> constants, Predicate<? super T> writes) {
+        return new CallShape<>(type, factory, parts, components, build, constants, writes, held);
     }
 
     CallShape<T> withBuild(Function<List<Object>, T> build) {
-        return copy(build, constants, withers, writes);
+        return copy(build, constants, writes);
     }
 
     /**
@@ -341,76 +228,12 @@ record CallShape<T>(Class<T> type, Executable factory, List<Class<?>> parts,
     CallShape<T> withConstants(Object... values) {
         List<Field> found = new ArrayList<>(values.length);
         for (Object value : values) found.add(constant(value));
-        return copy(build, List.copyOf(found), withers, writes);
+        return copy(build, List.copyOf(found), writes);
     }
 
     /** This shape writing only the values {@code writes} accepts; see {@link DeclaredCall#when}. */
     CallShape<T> withWrites(Predicate<? super T> writes) {
-        return copy(build, constants, withers, writes);
-    }
-
-    /**
-     * This shape with {@code wither} chained after the ones it has, or in the place of the link its method's
-     * {@link Link} mark gave. Refused on a varargs factory, whose parts are any number, so the wither's part
-     * would have no place; and for a method already declared, which a value would set twice.
-     */
-    CallShape<T> withWither(Wither<T> wither) {
-        if (factory.isVarArgs()) {
-            throw new IllegalArgumentException(name(factory) + " is varargs, so no wither can follow its parts");
-        }
-        List<Wither<T>> more = new ArrayList<>(withers);
-        for (int i = 0; i < more.size(); i++) {
-            Method chained = more.get(i).method();
-            if (!chained.getName().equals(wither.method().getName())
-                    || !Arrays.equals(chained.getParameterTypes(), wither.method().getParameterTypes())) {
-                continue;
-            }
-            if (!more.get(i).inferred()) {
-                throw new IllegalArgumentException(wither.method().getName() + " is chained twice");
-            }
-            more.set(i, wither);
-            return copy(build, constants, List.copyOf(more), writes);
-        }
-        more.add(wither);
-        return copy(build, constants, List.copyOf(more), writes);
-    }
-
-    /** Every part: the factory's, then one per wither. */
-    List<Class<?>> allParts() {
-        if (withers.isEmpty()) return parts;
-        List<Class<?>> out = new ArrayList<>(parts);
-        for (Wither<T> wither : withers) out.add(wither.partType());
-        return List.copyOf(out);
-    }
-
-    /** {@code value} taken apart: the factory's parts, then each wither's. */
-    List<Object> taken(T value) {
-        List<Object> base = components.apply(value);
-        if (withers.isEmpty() || base == null) return base;
-        List<Object> out = new ArrayList<>(base);
-        for (Wither<T> wither : withers) out.add(wither.part(value));
-        return Collections.unmodifiableList(out);
-    }
-
-    /**
-     * The value back: the factory's parts built, then each wither applied whose part differs from the one the
-     * factory made — so a wither that would refuse the factory's own default is never asked to take it. Given
-     * the factory's parts alone, the value the factory makes: what the host compares a value with to know
-     * which links it needs. {@code null} for any other count.
-     */
-    T built(List<Object> given) {
-        if (withers.isEmpty() || given == null) return build.apply(given);
-        int fixed = parts.size();
-        if (given.size() != fixed && given.size() != fixed + withers.size()) return null;
-        T made = build.apply(given.subList(0, fixed));
-        T value = made;
-        for (int i = 0; value != null && i < given.size() - fixed; i++) {
-            Wither<T> wither = withers.get(i);
-            Object part = given.get(fixed + i);
-            if (Objects.equals(part, wither.part(made))) continue;
-            value = wither.apply(value, part);
-        }
-        return value;
+        return copy(build, constants, writes);
     }
 
     private Field constant(Object value) {

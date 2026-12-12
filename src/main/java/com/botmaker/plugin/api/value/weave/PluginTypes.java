@@ -130,6 +130,27 @@ final class PluginTypes {
         return isChainClass(type);
     }
 
+    /**
+     * Whether a {@code new} of {@code type} is recorded ({@link ConstructionSites}): a public concrete class of the
+     * plugin with links of its own, so a bot may write {@code new Type(…)} and chain them.
+     */
+    boolean recordsConstruction(ClassDesc type) {
+        ClassModel model = models.get(type);
+        if (!isValue(type) || isInterface(type) || model.flags().has(AccessFlag.ABSTRACT)) return false;
+        if (hasInstanceLink(model)) return true;
+        // A subclass whose links are all its supertypes' (Sub extends a base that links) starts chains too.
+        for (ClassDesc supertype : supertypes(type)) {
+            ClassModel above = models.get(supertype);
+            if (above != null && hasInstanceLink(above)) return true;
+        }
+        return false;
+    }
+
+    private boolean hasInstanceLink(ClassModel model) {
+        return model.methods().stream()
+                .anyMatch(m -> !m.flags().has(AccessFlag.STATIC) && LinkWrappers.isLink(m, model, this));
+    }
+
     private boolean isChainClass(ClassDesc type) {
         return chainTypes().contains(type) || supertypes(type).stream().anyMatch(chainTypes()::contains);
     }
@@ -196,11 +217,15 @@ final class PluginTypes {
                 && m.methodType().equalsString("()V") && !m.flags().has(AccessFlag.PRIVATE));
     }
 
-    /** A class this weaver already rewrote: it has a {@code $link} method or a {@code $named} member. */
+    /**
+     * A class this weaver already rewrote: it has a {@code $link} method, a {@code $named} member or a recorded
+     * construction.
+     */
     static boolean woven(ClassModel model) {
         for (MethodModel method : model.methods()) {
             String name = method.methodName().stringValue();
             if (name.endsWith(LinkWrappers.SUFFIX) || name.equals(NamedReferences.FACTORY)) return true;
+            if (method.code().filter(ConstructionSites::woven).isPresent()) return true;
         }
         for (FieldModel field : model.fields()) {
             String name = field.fieldName().stringValue();

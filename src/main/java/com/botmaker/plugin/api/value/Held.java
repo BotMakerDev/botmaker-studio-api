@@ -110,15 +110,15 @@ public final class Held<T, H> {
     }
 
     /**
-     * This part where a {@code writtenAs} or {@code with} takes an accessor: the host reads it as an {@code H}, and
-     * the factory or wither is handed it as it is. {@code A} is the parameter it stands at; when it is not what the
+     * This part where a {@code writtenAs} takes an accessor: the host reads it as an {@code H}, and the factory is
+     * handed it as it is. {@code A} is the parameter it stands at; when it is not what the
      * host holds, the call is built by {@link DeclaredCall#builtFrom} instead.
      */
     public <A> Function<T, A> part() {
         return new Part<>(this, null);
     }
 
-    /** This part, handed to the factory or wither as {@code give} of what the host holds: its text to a method. */
+    /** This part, handed to the factory as {@code give} of what the host holds: its text to a method. */
     public <A> Function<T, A> part(Function<? super H, ? extends A> give) {
         return new Part<>(this, Objects.requireNonNull(give, "give"));
     }
@@ -146,7 +146,7 @@ public final class Held<T, H> {
     }
 
     /**
-     * What a factory or wither is handed for the host's {@code part} at {@code accessor}'s place: the part itself
+     * What a factory is handed for the host's {@code part} at {@code accessor}'s place: the part itself
      * for a plain accessor, a held part's read and {@code give} for a held one, or {@link CallShape#REFUSED}.
      */
     static Object handed(Function<?, ?> accessor, Object part) {

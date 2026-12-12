@@ -52,6 +52,15 @@ is allowed to make. Additions arrive as `default` methods.
 
 ### Changed
 
+- **Breaking: links are never declared** (2026-12-12, plan `2026-12-11-recorded-chains.md` phase 8): `@Link`,
+  `Wither`, `DeclaredCall.with`, `withEach` and `flag` (and the same on `DeclaredCallType`), `with(wither, held,
+  apply)`, `ComponentType.withers()` and the inference of links from a type's methods are removed. The weaver records
+  every call that builds a plugin's value, so a plugin author deletes those lines and writes plain Java: any public
+  method answering its own type is a link, any public constructor of a woven class a chain's head (`ConstructionSites`
+  weaves each `new X(…)` outside X's nest, for a concrete class with links of its own or inherited). A record's
+  canonical constructor records nothing: the plugin's own code calls it to copy a value, and a copy that claimed to be
+  `new X(every component)` would lose the value's links; a plugin edits a value its bot wrote through bot-api's
+  `Chains.withArgs`/`without` instead. `writtenAs` and `Held` stay for a factory's own parts.
 - **Breaking: `PluginPool.claiming` answers `Lock`s** (2026-12-04): a run dealt a candidate holds those locks, typed,
   instead of text keys; `claimedWith` is `locksWith`. A plugin's run takes a lock while it goes through `RunLocks`,
   no longer through `Claims`, which is the bot's own now.

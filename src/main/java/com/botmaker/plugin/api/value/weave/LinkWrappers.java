@@ -137,7 +137,7 @@ final class LinkWrappers {
         code.areturn();
     }
 
-    private static void box(CodeBuilder code, ClassDesc type) {
+    static void box(CodeBuilder code, ClassDesc type) {
         if (!type.isPrimitive()) return;
         ClassDesc boxed = switch (type.descriptorString()) {
             case "Z" -> ConstantDescs.CD_Boolean;

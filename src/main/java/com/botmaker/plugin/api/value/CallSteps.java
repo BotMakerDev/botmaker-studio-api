@@ -6,9 +6,7 @@ package com.botmaker.plugin.api.value;
 import java.lang.reflect.Executable;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -41,9 +39,9 @@ import java.util.function.Function;
  * read under another name.
  *
  * <p>A part a reader could not tell from the next — a {@code boolean}, a third {@code int} — is better a named
- * link after the call than an argument in it. Every method of the type marked {@link Link} is chained after any
- * of these but {@code writtenAsEach}, and {@link DeclaredCall#with} and {@link DeclaredCall#flag} declare one
- * the mark cannot ({@link Wither}).
+ * link after the call than an argument in it. A plugin's own type declares no links: the build records the calls
+ * that made each value, and the host reads and writes its chain by them (spec
+ * {@code 2026-12-11-recorded-chains-design.md}).
  *
  * <p><b>One accessor per part, in the factory's order</b>, and javac counts them: there is one
  * {@code writtenAs} per number of parts, and the accessors' types are what pick an overloaded factory
@@ -255,11 +253,7 @@ public abstract class CallSteps<T, D> {
         Executable executable = Ref.resolve(factory);
         List<CallShape.Read<T>> readers = CallShape.accessorsOf(type, executable);
         List<Function<? super T, ?>> accessors = new ArrayList<>(readers.size());
-        Set<String> read = new HashSet<>();
-        for (CallShape.Read<T> reader : readers) {
-            accessors.add(reader.get());
-            read.add(reader.name());
-        }
-        return finish(CallShape.of(type, executable, false, accessors, read));
+        for (CallShape.Read<T> reader : readers) accessors.add(reader.get());
+        return finish(CallShape.of(type, executable, false, accessors));
     }
 }

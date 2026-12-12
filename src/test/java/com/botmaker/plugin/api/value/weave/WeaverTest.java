@@ -66,6 +66,29 @@ class WeaverTest {
     }
 
     @Test
+    void constructorOutsideItsClassStartsAChain() throws Exception {
+        Object volume = call(type("Helpers"), "built", 2);
+        assertEquals(type("Volume").getConstructor(int.class), invoked(volume, 0).method());
+        assertEquals(List.of(2), invoked(volume, 0).args());
+        assertEquals("louder", invoked(volume, 1).method().getName());
+        assertEquals(3, call(Chains.replay(Chains.of(volume).orElseThrow()).orElseThrow(), "level"));
+        // Inside its own class a constructor records nothing: the factory's call is the chain.
+        assertEquals(List.of("on"), names(call(type("Tap"), "on", "b")));
+    }
+
+    @Test
+    void recordCanonicalConstructorStartsNoChain() throws Exception {
+        assertTrue(Chains.of(call(type("Helpers"), "copied", "a")).isEmpty());
+    }
+
+    @Test
+    void subclassWithInheritedLinksStartsAChain() throws Exception {
+        Object loud = call(type("Helpers"), "loud", 3);
+        assertEquals(type("Volume$Loud").getConstructor(int.class), invoked(loud, 0).method());
+        assertEquals(List.of(3), invoked(loud, 0).args());
+    }
+
+    @Test
     void interfaceStaticFactoryRecords() throws Exception {
         Object idle = call(type("Step"), "idle");
         assertEquals(List.of("idle"), names(idle));

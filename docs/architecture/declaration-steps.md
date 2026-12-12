@@ -42,12 +42,10 @@ maintainer's call, over a toolkit builder: a plugin needs no toolkit to declare 
   `null` when they do not fit or it throws.
 - **A plugin's own type names nothing twice** (2026-11-01). `writtenAs(Tree::of)` with no accessors reads
   each parameter `p` of a static factory or constructor by `p()`, or `isP()` for a `boolean`, by name and type
-  on the compiled class (`-parameters`, on in `botmaker-plugin-parent`). Every method marked `@Link`, on the
-  type or on one it overrides (`Input`'s), is chained after the factory: `x(A)` read by `x()`, the flag `x()`
-  by `boolean isX()`, in the readers' record-component order, then by name. A mismatch is refused when the
-  declaration is built, so the plugin's own tests (`PluginTests.assertDeclared`) catch it, never a bot; an IDE
-  rename of one side alone is caught there, not by javac. `.with`/`.flag` stay for a JDK type, a reader under
-  another name, or a `Held` part, and an explicit one replaces the marked link in its place.
+  on the compiled class (`-parameters`, on in `botmaker-plugin-parent`). A mismatch is refused when the
+  declaration is built, so the plugin's own tests (`PluginTests.assertDeclared`) catch it, never a bot. No link
+  is declared (2026-12-12; `@Link`, `.with`, `.withEach` and `.flag` removed): the calls after the factory are
+  the ones each value recorded (`value.weave`, `value-vocabulary.md`).
 - **Several factories, no predicate.** The host writes a value with `ComponentType.writer(declarations, v)`:
   the first that `writes` it and `rebuilds` it (`build(components(v))` equals `v`), else the first that writes
   it — so a value holding a lambda, equal only to itself, still has a writer. `.when` is for what equality

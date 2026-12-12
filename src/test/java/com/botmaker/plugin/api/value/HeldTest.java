@@ -50,34 +50,25 @@ class HeldTest {
 
     private static final Held<Card, Kind> KIND = Held.as(Kind.class, Card::kind);
     private static final Held<Card, String> BODY = Held.as(String.class, Card::body);
-    private static final Held<Card, String> HOME = Held.as(String.class,
-            card -> card.home() == null ? "" : card.home().source());
     private static final Held<Card, Kind> NEXT = Held.as(Kind.class, Card::next);
 
     private static final DeclaredCall<Card> CARD = ComponentType.part(Card.class)
             .writtenAs(Card::of, KIND.part(), BODY.part())
-            .builtFrom(parts -> new Card(parts.get(KIND), parts.get(BODY), null, Kind.NONE))
-            .with(Card::home, HOME.part(source -> source.isBlank() ? null : new Named(source)))
-            .with(Card::then, NEXT, Card::withNext);
+            .builtFrom(parts -> new Card(parts.get(KIND), parts.get(BODY), null, Kind.NONE));
 
     @Test
     void aCallOfHeldPartsRoundTripsThroughWhatTheHostHolds() {
-        Card card = new Card(new Kind("Collect"), "Collect::body", new Named("Bot::goHome"), new Kind("Fight"));
-        assertEquals(List.of(new Kind("Collect"), "Collect::body", "Bot::goHome", new Kind("Fight")),
-                CARD.components(card));
+        Card card = new Card(new Kind("Collect"), "Collect::body", null, Kind.NONE);
+        assertEquals(List.of(new Kind("Collect"), "Collect::body"), CARD.components(card));
         assertEquals(card, CARD.build(CARD.components(card)));
-
-        Card plain = new Card(new Kind("Collect"), "Collect::body", null, Kind.NONE);
-        assertEquals(plain, CARD.build(List.of(new Kind("Collect"), "Collect::body")), "the factory's parts alone");
-        assertEquals(List.of(Class.class, String.class, Named.class, Class.class), CARD.componentTypes());
+        assertEquals(List.of(Class.class, String.class), CARD.componentTypes());
     }
 
     @Test
     void aPartOfAnotherKindIsNotThisCall() {
         assertNull(CARD.build(List.of("Collect", "Collect::body")), "a factory part");
-        assertNull(CARD.build(List.of(new Kind("Collect"), "Collect::body", 7, Kind.NONE)), "a given link");
-        assertNull(CARD.build(List.of(new Kind("Collect"), "Collect::body", "", "Fight")), "an applied link");
         assertNull(CARD.build(List.of(new Kind("Collect"))), "too few");
+        assertNull(CARD.build(List.of(new Kind("Collect"), "Collect::body", "more")), "too many");
     }
 
     /** A map keeps the entries of its kinds; a list refuses an element of another kind. */
