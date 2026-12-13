@@ -243,6 +243,15 @@ public interface PluginValues {
         return Optional.of(NO_SOURCE_TREE);
     }
 
+    /**
+     * {@link #add(ManagedValue, Member, Object)} of a value its calls build ({@code Button.of(Pictures.OK).tried()}),
+     * given as the expression to write: the constants and parameters it names are written as names, and a value whose
+     * calls build it can be declared no other way. Refused as the other form is.
+     */
+    default <E> Optional<String> add(ManagedValue<E> set, Member member, Expr<? extends E> value) {
+        return Optional.of(NO_SOURCE_TREE);
+    }
+
     /** Every use of the constant outside its own declaration. Empty when it is unused or cannot be resolved. */
     default List<Use> uses(ManagedValue<?> set, Member member) {
         return List.of();
@@ -339,6 +348,11 @@ public interface PluginValues {
      * classes, a name is not a Java name or is taken, or {@code setup} is one no loaded plugin declares.
      */
     default Optional<String> addClass(ManagedValue<?> set, String member, Object setup) {
+        return Optional.of(NO_SOURCE_TREE);
+    }
+
+    /** {@link #addClass(ManagedValue, String, Object)} with the setup given as the expression to write. */
+    default Optional<String> addClass(ManagedValue<?> set, String member, Expr<?> setup) {
         return Optional.of(NO_SOURCE_TREE);
     }
 

@@ -26,6 +26,10 @@ is allowed to make. Additions arrive as `default` methods.
   named one); a varargs call's elements come as one `List`; a query of a varargs or overloaded method takes a typed
   constant (`Ref.Of2<Do, Goal[], Do> SERVES = Do::serves`). `ValueContext.expression(Class)` and `set(Expr)` read and
   write a slot; `Ref.callable`, `step` and `check` say why a call is refused.
+- `Expr.list` and `Expr.elements()` (2026-12-13): a list argument the bot wrote, `List.of(a, b)`, read element by
+  element and given back as a new list, the elements you kept staying as written.
+  `PluginValues.add(set, member, Expr)` declares a new constant or field from its calls, and
+  `addClass(set, member, Expr)` a new class from its setup's: neither evaluates the value.
 
 ### Changed
 

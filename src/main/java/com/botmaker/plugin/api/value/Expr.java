@@ -70,6 +70,13 @@ public interface Expr<T> {
     /** Whether the host keeps this part exactly as written, unread: an editor shows its {@link #label} and leaves it. */
     boolean kept();
 
+    /**
+     * The elements of a list the bot wrote, {@code List.of(a, b)}, or one {@link #list} built, in order: what an
+     * editor changes one by one and gives back as a new {@link #list}, so the elements it kept stay as written. Empty
+     * for any other expression.
+     */
+    List<Expr<?>> elements();
+
     // ── the base forms, which the host implements ───────────────────────────────────────────────────────
 
     /**
@@ -280,6 +287,15 @@ public interface Expr<T> {
         return ExprDoor.host().of(plain);
     }
 
+    /**
+     * A list of {@code elements}, written {@code List.of(a, b)}: the argument of a call taking a {@code List}, such as
+     * {@code button.set(Button::looks, Expr.list(looks))}. An element read off the bot ({@link #elements}) is written
+     * back as it was.
+     */
+    static <E> Expr<List<E>> list(List<? extends Expr<? extends E>> elements) {
+        return ExprDoor.host().list(List.copyOf(elements));
+    }
+
     /** A call of a factory or constructor of no argument: {@code Expr.call(CaptureSource::desktop)}. */
     static <T> Expr<T> call(Ref.Of0<T> factory) {
         return call(factory, List.of());
@@ -343,6 +359,9 @@ public interface Expr<T> {
 
         /** An expression calling {@code factory} with {@code args}, already checked by {@link Ref#check}. */
         <T> Expr<T> call(Executable factory, List<Expr<?>> args);
+
+        /** An expression of the list of {@code elements}. */
+        <E> Expr<List<E>> list(List<Expr<?>> elements);
     }
 
     /** {@link #value()} could not evaluate the expression here; the message says why, for an editor to show. */

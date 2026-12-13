@@ -60,6 +60,15 @@ class ExprTest {
     }
 
     @Test
+    void aListGoesThroughTheHost() {
+        Expr<Goal> a = Expr.of(new Goal());
+        Expr<List<Goal>> goals = Expr.list(List.of(a, a));
+        assertEquals(List.class, goals.type());
+        assertEquals(List.of(a, a), goals.elements());
+        assertEquals(List.of(), a.elements());
+    }
+
+    @Test
     void typedConstantTakesTheListForm() {
         Expr<Goal> a = Expr.of(new Goal());
         Expr<Do> press = Expr.call(Do::press, Expr.of(new Picture())).add(SERVES, List.of(a, a)).set(SERVES, List.of(a));

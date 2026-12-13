@@ -102,6 +102,12 @@ public final class ExprFixtures {
         }
 
         @Override
+        public List<Expr<?>> elements() {
+            return steps.stream().filter(s -> s.operation().equals("list")).findFirst().map(Step::args)
+                    .orElse(List.of());
+        }
+
+        @Override
         public boolean has(Ref call) {
             Executable target = Ref.step(call, type);
             return steps.stream().anyMatch(s -> s.method().equals(target));
@@ -151,6 +157,13 @@ public final class ExprFixtures {
             Class<T> type = (Class<T>) (factory instanceof java.lang.reflect.Method m ? m.getReturnType()
                     : factory.getDeclaringClass());
             return new FakeExpr<>(type, null, List.of(new Step("call", factory, args)));
+        }
+
+        @Override
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        public <E> Expr<List<E>> list(List<Expr<?>> elements) {
+            return new FakeExpr<>((Class<List<E>>) (Class) List.class, null,
+                    List.of(new Step("list", null, List.copyOf(elements))));
         }
     }
 }
