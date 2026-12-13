@@ -96,12 +96,12 @@ class RefTest {
         assertEquals("Do.serves takes (Goal[]); argument 2 is a Condition", refused.getMessage());
     }
 
+    /** As the typed forms' {@code Expr<? extends Double>}: an {@code Expr<Integer>} does not fill a {@code double}. */
     @Test
-    void primitiveWidensAsJavacDoes() throws NoSuchMethodException {
-        Method scale = Math.class.getMethod("abs", double.class);
-        assertDoesNotThrow(() -> Ref.check(scale, List.of(Expr.of(5))));
-        Method narrow = Math.class.getMethod("abs", int.class);
-        assertThrows(IllegalArgumentException.class, () -> Ref.check(narrow, List.of(Expr.of(5L))));
+    void noPrimitiveWidening() throws NoSuchMethodException {
+        Method abs = Math.class.getMethod("abs", double.class);
+        var refused = assertThrows(IllegalArgumentException.class, () -> Ref.check(abs, List.of(Expr.of(5))));
+        assertEquals("Math.abs takes (double); argument 1 is a Integer", refused.getMessage());
     }
 
     @Test

@@ -227,24 +227,10 @@ public interface Ref extends Serializable {
         for (int i = 0; i < args.size(); i++) {
             Class<?> wanted = i < fixed || wholeArray ? parameters[i] : parameters[fixed].getComponentType();
             Class<?> given = args.get(i).type();
-            if (!box(wanted).isAssignableFrom(box(given)) && !widens(given, wanted))
+            if (!box(wanted).isAssignableFrom(box(given)))
                 throw new IllegalArgumentException(describe(target) + " takes " + signature(parameters)
                         + "; argument " + (i + 1) + " is a " + given.getSimpleName());
         }
-    }
-
-    /** Whether a boxed number fills a wider primitive, as javac lets {@code 5} fill a {@code long} or a {@code double}. */
-    private static boolean widens(Class<?> given, Class<?> wanted) {
-        List<Class<?>> wider = List.of(byte.class, short.class, int.class, long.class, float.class, double.class);
-        Class<?> from = unbox(given);
-        int to = wider.indexOf(wanted);
-        if (from == char.class) return to >= wider.indexOf(int.class);
-        int at = wider.indexOf(from);
-        return at >= 0 && to > at;
-    }
-
-    private static Class<?> unbox(Class<?> type) {
-        return type.isPrimitive() ? type : MethodType.methodType(type).unwrap().returnType();
     }
 
     private static String describe(Executable target) {
