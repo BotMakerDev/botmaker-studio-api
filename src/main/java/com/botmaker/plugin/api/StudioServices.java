@@ -8,7 +8,9 @@ import com.botmaker.plugin.api.run.DevReload;
 import com.botmaker.plugin.api.run.LiveRuns;
 import com.botmaker.plugin.api.run.RunEntry;
 import com.botmaker.plugin.api.run.SideRuns;
+import com.botmaker.plugin.api.source.ManagedValue;
 import com.botmaker.plugin.api.source.PluginValues;
+import com.botmaker.plugin.api.source.RunParameter;
 import com.botmaker.plugin.api.value.Expr;
 
 import java.nio.file.Path;
@@ -262,5 +264,28 @@ public interface StudioServices {
      */
     default <T> List<Expr<T>> parameters(Class<T> type) {
         return List.of();
+    }
+
+    /**
+     * The open bot's constant {@code member} of the set {@code set}, of {@code type}, as an {@link Expr} naming it
+     * ({@code Screens.ARENA.fight} for {@code Member.of("ARENA", "fight")} of the screens): what an edit passes to keep
+     * the bot naming a value it knows by its place, found by the host's own reading of the bot, never by a label.
+     * Empty when the bot declares no such member, or one of another type.
+     *
+     * <p>Host-only because the bot's source is. {@code default} for the reason {@link #runs()} is.
+     */
+    default <T> Optional<Expr<T>> constant(Class<T> type, ManagedValue<?> set, PluginValues.Member member) {
+        return Optional.empty();
+    }
+
+    /**
+     * The open bot's parameter or fact {@code parameter} names, as {@link #parameters} gives it: its method reference,
+     * which also fits an argument typed {@code Params.Of} ({@link Expr#parameter()}). Empty when the bot declares no
+     * such parameter of {@code type}.
+     *
+     * <p>Host-only because the bot's {@code params} are. {@code default} for the reason {@link #runs()} is.
+     */
+    default <T> Optional<Expr<T>> parameter(Class<T> type, RunParameter parameter) {
+        return Optional.empty();
     }
 }

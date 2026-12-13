@@ -3,9 +3,12 @@
 
 package com.botmaker.plugin.api.value;
 
+import com.botmaker.bot.params.Params;
+import com.botmaker.plugin.api.value.ExprFixtures.Condition;
 import com.botmaker.plugin.api.value.ExprFixtures.Do;
 import com.botmaker.plugin.api.value.ExprFixtures.FakeExpr;
 import com.botmaker.plugin.api.value.ExprFixtures.Goal;
+import com.botmaker.plugin.api.value.ExprFixtures.Need;
 import com.botmaker.plugin.api.value.ExprFixtures.Picture;
 import com.botmaker.plugin.api.value.ExprFixtures.State;
 import com.botmaker.plugin.api.value.ExprFixtures.Step;
@@ -14,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -88,6 +92,31 @@ class ExprTest {
         Expr<Do> press = Expr.call(Do::press, Expr.of(new Picture()));
         var refused = assertThrows(IllegalArgumentException.class, () -> press.add(Do::serves, a, a));
         assertTrue(refused.getMessage().contains("give them as one List"), refused.getMessage());
+    }
+
+    /** A parameter is written as its reference, so it fits a Params.Of argument as well as its value's type. */
+    @Test
+    void aParameterFitsAParamsOfArgument() {
+        Ref.Of2<Params.Of<Object, Integer>, Integer, Condition> atLeast = Need::atLeast;
+
+        Expr<Condition> need = Expr.call(atLeast, List.of(ExprFixtures.parameter(), Expr.of(100)));
+
+        assertEquals(List.of("call"), operations(need));
+        var refused = assertThrows(IllegalArgumentException.class,
+                () -> Expr.call(atLeast, List.of(Expr.of(5), Expr.of(100))));
+        assertTrue(refused.getMessage().contains("argument 1 is a Integer"), refused.getMessage());
+    }
+
+    /** {@code () -> body}, a supplier written around an expression, goes through the host. */
+    @Test
+    void aSupplierWrapsItsBody() {
+        Expr<Goal> goal = Expr.of(new Goal());
+
+        Expr<Supplier<Goal>> supplied = Expr.supplier(goal);
+
+        assertEquals(Supplier.class, supplied.type());
+        assertEquals(List.of(goal), ((FakeExpr<?>) supplied).steps().getFirst().args());
+        assertThrows(IllegalArgumentException.class, () -> Expr.supplier(null));
     }
 
     @Test

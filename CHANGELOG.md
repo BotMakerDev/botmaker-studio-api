@@ -26,6 +26,10 @@ is allowed to make. Additions arrive as `default` methods.
   named one); a varargs call's elements come as one `List`; a query of a varargs or overloaded method takes a typed
   constant (`Ref.Of2<Do, Goal[], Do> SERVES = Do::serves`). `ValueContext.expression(Class)` and `set(Expr)` read and
   write a slot; `Ref.callable`, `step` and `check` say why a call is refused.
+- The host looks names up for you (2026-12-13, `default` methods): `StudioServices.constant(type, set, member)` gives
+  the bot's constant of your open set as an `Expr`, `parameter(type, runParameter)` its parameter; never match a
+  label. `Expr.supplier(body)` writes `() -> body` for a `Supplier` argument, `Expr.parameter()` says whether an
+  expression names a parameter, and a parameter fits an argument typed `Params.Of` (`Need.atLeast(Farm::gold, 5)`).
 - `Expr.made(factory, args…)` (2026-12-13): the same expression built by another factory or constructor call, every
   step after it kept as written — rename `Setup.named("Home").popup()` to `Setup.named("Shop").popup()`, or turn
   `Button.of(p)…` into `Button.cycling(List.of(p))…`. Refused for a factory that does not answer the type, and for an

@@ -3,10 +3,13 @@
 
 package com.botmaker.plugin.api.value;
 
+import com.botmaker.bot.params.Params;
+
 import java.lang.reflect.Executable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /** Plugin-like types and a host that records what the typed forms hand it, for {@link RefTest} and {@link ExprTest}. */
 public final class ExprFixtures {
@@ -29,6 +32,18 @@ public final class ExprFixtures {
     }
 
     public static final class Condition {
+    }
+
+    /** A need on a fact, which a bot names by its reference, {@code Progress::gold}. */
+    public static final class Need {
+        public static Condition atLeast(Params.Of<Object, Integer> fact, Integer limit) {
+            return new Condition();
+        }
+    }
+
+    /** The parameter a host lists, {@code Progress › gold}: an int, written as its reference. */
+    public static Expr<Integer> parameter() {
+        return new FakeExpr<>(Integer.class, null, List.of(new Step("parameter", null, List.of())));
     }
 
     public static final class Tree {
@@ -99,6 +114,11 @@ public final class ExprFixtures {
         @Override
         public boolean kept() {
             return false;
+        }
+
+        @Override
+        public boolean parameter() {
+            return steps.stream().anyMatch(s -> s.operation().equals("parameter"));
         }
 
         @Override
@@ -180,6 +200,13 @@ public final class ExprFixtures {
         public <E> Expr<List<E>> list(List<Expr<?>> elements) {
             return new FakeExpr<>((Class<List<E>>) (Class) List.class, null,
                     List.of(new Step("list", null, List.copyOf(elements))));
+        }
+
+        @Override
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        public <T> Expr<Supplier<T>> supplier(Expr<? extends T> body) {
+            return new FakeExpr<>((Class<Supplier<T>>) (Class) Supplier.class, null,
+                    List.of(new Step("supplier", null, List.of(body))));
         }
     }
 }

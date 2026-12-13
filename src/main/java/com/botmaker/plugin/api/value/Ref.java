@@ -3,6 +3,8 @@
 
 package com.botmaker.plugin.api.value;
 
+import com.botmaker.bot.params.Params;
+
 import java.io.Serializable;
 import java.lang.invoke.MethodType;
 import java.lang.invoke.SerializedLambda;
@@ -227,7 +229,9 @@ public interface Ref extends Serializable {
         for (int i = 0; i < args.size(); i++) {
             Class<?> wanted = i < fixed || wholeArray ? parameters[i] : parameters[fixed].getComponentType();
             Class<?> given = args.get(i).type();
-            if (!box(wanted).isAssignableFrom(box(given)))
+            // A parameter is written as its reference, Progress::gold, so it also fits where one is taken.
+            boolean reference = args.get(i).parameter() && wanted.isAssignableFrom(Params.Of.class);
+            if (!reference && !box(wanted).isAssignableFrom(box(given)))
                 throw new IllegalArgumentException(describe(target) + " takes " + signature(parameters)
                         + "; argument " + (i + 1) + " is a " + given.getSimpleName());
         }

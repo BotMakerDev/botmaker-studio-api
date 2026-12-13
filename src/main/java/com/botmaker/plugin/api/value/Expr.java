@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -72,6 +73,17 @@ public interface Expr<T> {
 
     /** Whether the host keeps this part exactly as written, unread: an editor shows its {@link #label} and leaves it. */
     boolean kept();
+
+    /**
+     * Whether this is one of the bot's parameters or facts, as {@link
+     * com.botmaker.plugin.api.StudioServices#parameters} lists them: written as its reference ({@code Progress::gold}),
+     * so it fits an argument taking a {@code Params.Of} as well as one taking its value. Its type is the value's, so
+     * javac takes it there only through the list form: {@code Expr.call(AT_LEAST, List.of(gold, Expr.of(100)))}, with
+     * {@code Ref.Of2<Params.Of<?, Integer>, Integer, Condition> AT_LEAST = Need::atLeast}.
+     */
+    default boolean parameter() {
+        return false;
+    }
 
     /**
      * The elements of a list the bot wrote, {@code List.of(a, b)}, or one {@link #list} built, in order: what an
@@ -429,6 +441,16 @@ public interface Expr<T> {
         return ExprDoor.host().list(List.copyOf(elements));
     }
 
+    /**
+     * A supplier of {@code body}, written {@code () -> body}: the argument of a call taking a {@code Supplier}, such as
+     * {@code Do.over(() -> Screens.ARENA.fight)}, its body one of {@code services.constants(Do.class)}. The bot writes
+     * such a reference behind a supplier where it names a field declared after it; a plugin names it so too.
+     */
+    static <T> Expr<Supplier<T>> supplier(Expr<? extends T> body) {
+        if (body == null) throw new IllegalArgumentException("Expr.supplier(null): a body is needed");
+        return ExprDoor.host().supplier(body);
+    }
+
     /** A call of a factory or constructor of no argument: {@code Expr.call(CaptureSource::desktop)}. */
     static <T> Expr<T> call(Ref.Of0<T> factory) {
         return call(factory, List.of());
@@ -495,6 +517,9 @@ public interface Expr<T> {
 
         /** An expression of the list of {@code elements}. */
         <E> Expr<List<E>> list(List<Expr<?>> elements);
+
+        /** An expression of {@code () -> body}. */
+        <T> Expr<Supplier<T>> supplier(Expr<? extends T> body);
     }
 
     /** {@link #value()} could not evaluate the expression here; the message says why, for an editor to show. */
