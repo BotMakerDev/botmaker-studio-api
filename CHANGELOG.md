@@ -30,6 +30,16 @@ is allowed to make. Additions arrive as `default` methods.
   step after it kept as written — rename `Setup.named("Home").popup()` to `Setup.named("Shop").popup()`, or turn
   `Button.of(p)…` into `Button.cycling(List.of(p))…`. Refused for a factory that does not answer the type, and for an
   expression that starts with no factory (a constant).
+- `Expr.made` across kinds and factories read like steps (2026-12-13): `has(factory)` asks whether the expression
+  starts with that very factory, `args(factory)` gives its arguments, and a factory of another kind of the type
+  (`Button.of` to `TextField.of`, both an `Input`) makes that kind, each step the kind's own of the same name.
+- Edits every plugin would write itself (2026-12-13, `default` methods over the base forms): `removeAll(refs)`,
+  `removeWhen(call, test)` (taken off when its argument reads so), `ensure(call)` (added unless there),
+  `setOrRemove(call, value)` (null takes it off), and `edited(change, tidy, appended)`, which keeps the tidy form
+  only when it evaluates to what `change` makes of the value, else appends, else throws the new `Expr.Refused` — the
+  refusal a plugin's own edits throw too, its message what the window or tool shows. `as(kind)` gives the same
+  expression as a kind of its type or what it is a kind of (`Expr<Input>` as the `Button` it is), so that kind's steps
+  apply; a host-only member, which a plugin never implements.
 - `Expr.list` and `Expr.elements()` (2026-12-13): a list argument the bot wrote, `List.of(a, b)`, read element by
   element and given back as a new list, the elements you kept staying as written.
   `PluginValues.add(set, member, Expr)` declares a new constant or field from its calls, and

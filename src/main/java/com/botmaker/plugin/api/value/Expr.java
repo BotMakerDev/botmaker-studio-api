@@ -5,7 +5,10 @@ package com.botmaker.plugin.api.value;
 
 import java.lang.reflect.Executable;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
 /**
  * A value as the bot wrote it: the calls that build it, a constant or parameter it names, or a plain value — what a
@@ -81,11 +84,17 @@ public interface Expr<T> {
 
     /**
      * Whether the expression calls {@code call}. For a {@link Ref} held in a variable; inline, write the typed form,
-     * {@code has(Tree::dragged)}.
+     * {@code has(Tree::dragged)}. A static factory or a constructor asks whether the expression starts with it, that
+     * very class's: held in a typed constant, {@code Ref.Of1<ImageTemplate, Button> OF = Button::of}, since an inline
+     * reference would be taken for a step.
      */
     boolean has(Ref call);
 
-    /** The arguments of the first such call, in order, a varargs call's elements one by one; empty when absent. */
+    /**
+     * The arguments of the first such call, in order, a varargs call's elements one by one; empty when absent. A
+     * factory, as {@link #has(Ref)} takes one, gives the arguments the expression starts with: what {@link #made}
+     * needs to build it by another.
+     */
     List<Expr<?>> args(Ref call);
 
     /**
@@ -106,13 +115,27 @@ public interface Expr<T> {
      * This expression made by {@code factory(args)} in place of the factory or constructor it starts with, every step
      * after it kept as written: {@code Setup.named("Home").popup()} with {@code made(Setup::named, Expr.of("Shop"))}
      * is {@code Setup.named("Shop").popup()}. For what only a factory's argument says (a name, a kind), which no step
-     * can change.
+     * can change. A factory of another kind of this type ({@code Button.of} to {@code TextField.of}, both an
+     * {@code Input}) makes an expression of that kind, its {@link #type()}, each step the kind's own method of that
+     * name and parameters.
      *
      * @throws IllegalArgumentException when {@code factory} is no public static factory or constructor answering this
-     *                                  type, an argument does not fit ({@link Ref#check}), or the expression starts with
-     *                                  no factory: a constant, a parameter, a part kept as written
+     *                                  type, an argument does not fit ({@link Ref#check}), the expression starts with
+     *                                  no factory (a constant, a parameter, a part kept as written), or another kind has
+     *                                  no step of a name it calls
      */
     Expr<T> made(Ref factory, List<? extends Expr<?>> args);
+
+    /**
+     * This expression as another type of the same value, every part as it is: a kind of it ({@code Expr<Input>} read
+     * off a field, edited as the {@code Button} it is by {@code Button}'s own steps) or what it is a kind of ({@code
+     * Expr<Button>} edited by {@code Input}'s steps, which match the button's own methods of the same name). Steps are
+     * checked against {@link #type()}, so a step of the kind needs the expression as that kind first.
+     *
+     * @throws IllegalArgumentException when the expression is no {@code kind}: its factory answers another type, or
+     *                                  its value is of another type or cannot be read here
+     */
+    <S> Expr<S> as(Class<S> kind);
 
     // ── typed forms: javac checks the method and each argument's type ───────────────────────────────────
 
@@ -312,6 +335,83 @@ public interface Expr<T> {
         return made(factory, List.of(a, b, c));
     }
 
+    // ── edits made of the forms above ───────────────────────────────────────────────────────────────────
+
+    /**
+     * This expression without any call of each of {@code calls}: {@code removeAll(List.of(TRIED, LEAVING))}, a list of
+     * typed constants, since a list takes no inline reference.
+     */
+    default Expr<T> removeAll(List<? extends Ref> calls) {
+        Expr<T> now = this;
+        for (Ref call : calls) now = now.remove(call);
+        return now;
+    }
+
+    /**
+     * This expression with every {@code call} taken off when the first one's argument evaluates to a value {@code
+     * drop} accepts, {@code removeWhen(Input::verdict, v -> v instanceof Verdict.Never)}; kept as it is when that
+     * argument cannot be read here.
+     */
+    default <A> Expr<T> removeWhen(Ref.Of2<T, A, ? extends T> call, Predicate<? super A> drop) {
+        Optional<Expr<A>> arg = arg(call);
+        if (arg.isEmpty()) return this;
+        try {
+            return drop.test(arg.get().value()) ? remove(call) : this;
+        } catch (Unreadable unread) {
+            return this;
+        }
+    }
+
+    /** This expression with {@code .call()} unless it has one: what an editor's switch turns on. */
+    default Expr<T> ensure(Ref.Of1<T, ? extends T> call) {
+        return has(call) ? this : add(call);
+    }
+
+    /**
+     * This expression with {@code call(value)} in place of the first it has, or added; {@code value} null takes every
+     * one off: what an editor's field that may be emptied sets.
+     */
+    default <A> Expr<T> setOrRemove(Ref.Of2<T, A, ? extends T> call, Expr<? extends A> value) {
+        return value == null ? remove(call) : set(call, value);
+    }
+
+    /**
+     * This expression edited so it evaluates to what {@code change} makes of its value, the form checked by the value:
+     * {@code tidy}'s form when it evaluates to the same, else {@code appended}'s, the edit's own calls after the bot's.
+     * The tidy form rewrites the calls the edit is about ({@code setOrRemove}, {@code removeAll}); the appended one
+     * adds calls only, so it holds however the bot wrote the rest. With no appended form (no call can say the change),
+     * a tidy form that makes another value is refused. A value that cannot be read here takes the appended form, else
+     * the tidy one, unchecked.
+     *
+     * <pre>{@code
+     * button.edited(b -> b.gesture(LONG),
+     *         x -> x.removeAll(PRESSES).add(Button::gesture, Expr.of(LONG)),
+     *         x -> x.add(Button::gesture, Expr.of(LONG)));
+     * }</pre>
+     *
+     * @throws Refused when neither form makes the change
+     */
+    default Expr<T> edited(UnaryOperator<T> change, UnaryOperator<Expr<T>> tidy, UnaryOperator<Expr<T>> appended) {
+        T wanted;
+        try {
+            wanted = change.apply(value());
+        } catch (Unreadable unread) {
+            return appended != null ? appended.apply(this) : tidy.apply(this);
+        }
+        Expr<T> tidied = tidy.apply(this);
+        if (evaluatesTo(tidied, wanted)) return tidied;
+        if (appended != null) return appended.apply(this);
+        throw new Refused("it is written in a way this edit cannot change alone: change it in the Java.");
+    }
+
+    private static <T> boolean evaluatesTo(Expr<T> expr, T wanted) {
+        try {
+            return Objects.equals(wanted, expr.value());
+        } catch (Unreadable unread) {
+            return false;
+        }
+    }
+
     // ── building one ────────────────────────────────────────────────────────────────────────────────────
 
     /** A plain value — a number, a text, an enum constant, a record of plain parts — which the host writes as a literal. */
@@ -402,6 +502,18 @@ public interface Expr<T> {
 
         public Unreadable(String message, Throwable cause) {
             super(message, cause);
+        }
+    }
+
+    /**
+     * An edit the expression's form cannot make, such as {@link #edited} with no form that gives the value asked for.
+     * A plugin throws it from its own edits too; the message says why and what to do instead, for its window or tool
+     * to show as is.
+     */
+    final class Refused extends RuntimeException {
+
+        public Refused(String message) {
+            super(message);
         }
     }
 }

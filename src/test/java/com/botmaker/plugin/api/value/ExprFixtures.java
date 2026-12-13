@@ -131,12 +131,23 @@ public final class ExprFixtures {
 
         @Override
         public Expr<T> remove(Ref call) {
-            return with(new Step("remove", Ref.step(call, type), List.of()));
+            List<Step> more = new ArrayList<>(steps);
+            more.add(new Step("remove", Ref.step(call, type), List.of()));
+            return new FakeExpr<>(type, plain, List.copyOf(more));
         }
 
         @Override
         public Expr<T> made(Ref factory, List<? extends Expr<?>> args) {
             return with(new Step("made", Ref.callable(factory), List.copyOf(args)));
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public <S> Expr<S> as(Class<S> kind) {
+            if (!kind.isAssignableFrom(type) && !kind.isInstance(plain)) {
+                throw new IllegalArgumentException("no " + kind.getSimpleName());
+            }
+            return new FakeExpr<>(kind, (S) plain, steps);
         }
 
         private Expr<T> with(Step step) {

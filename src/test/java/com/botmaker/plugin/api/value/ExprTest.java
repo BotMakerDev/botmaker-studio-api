@@ -98,6 +98,51 @@ class ExprTest {
     }
 
     @Test
+    void editsMadeOfTheBaseForms() {
+        Ref.Of1<Tree, Tree> dragged = Tree::dragged;
+        Ref.Of2<Tree, Integer, Tree> wheel = Tree::wheel;
+        Expr<Tree> tree = Expr.call(Tree::new, Expr.of("menu"));
+
+        assertEquals(List.of("call", "remove", "remove"), operations(tree.removeAll(List.of(dragged, wheel))));
+        assertEquals(List.of("call", "add"), operations(tree.ensure(Tree::dragged)));
+        Expr<Tree> had = tree.add(Tree::dragged);
+        assertEquals(had, had.ensure(Tree::dragged));
+        assertEquals(List.of("call", "remove"), operations(tree.setOrRemove(Tree::wheel, null)));
+        assertEquals(List.of("call", "set"), operations(tree.setOrRemove(Tree::wheel, Expr.of(3))));
+    }
+
+    @Test
+    void removeWhenReadsTheArgument() {
+        Expr<Tree> wheeled = Expr.call(Tree::new, Expr.of("menu")).add(Tree::wheel, Expr.of(5));
+
+        assertEquals(List.of("call", "add", "remove"), operations(wheeled.removeWhen(Tree::wheel, n -> n > 3)));
+        assertEquals(wheeled, wheeled.removeWhen(Tree::wheel, n -> n < 3));
+        Expr<Tree> bare = Expr.call(Tree::new, Expr.of("menu"));
+        assertEquals(bare, bare.removeWhen(Tree::wheel, n -> true));
+    }
+
+    @Test
+    void editedKeepsTheTidyFormOnlyWhenItGivesTheValue() {
+        Expr<String> was = new FakeExpr<>(String.class, "a", List.of());
+        Expr<String> tidy = new FakeExpr<>(String.class, "b", List.of());
+        Expr<String> wrong = new FakeExpr<>(String.class, "c", List.of());
+        Expr<String> appended = new FakeExpr<>(String.class, "b", List.of(new Step("add", null, List.of())));
+
+        assertEquals(tidy, was.edited(s -> "b", x -> tidy, x -> appended));
+        assertEquals(appended, was.edited(s -> "b", x -> wrong, x -> appended));
+        var refused = assertThrows(Expr.Refused.class, () -> was.edited(s -> "b", x -> wrong, null));
+        assertTrue(refused.getMessage().contains("change it in the Java"));
+    }
+
+    @Test
+    void asChecksTheKind() {
+        Expr<Object> text = new FakeExpr<>(Object.class, "ok", List.of());
+
+        assertEquals(String.class, text.as(String.class).type());
+        assertThrows(IllegalArgumentException.class, () -> text.as(Integer.class));
+    }
+
+    @Test
     void ofNullRefused() {
         var refused = assertThrows(IllegalArgumentException.class, () -> Expr.of(null));
         assertTrue(refused.getMessage().contains("a value is needed"));
