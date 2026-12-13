@@ -9,6 +9,7 @@ import com.botmaker.plugin.api.run.LiveRuns;
 import com.botmaker.plugin.api.run.RunEntry;
 import com.botmaker.plugin.api.run.SideRuns;
 import com.botmaker.plugin.api.source.ManagedValue;
+import com.botmaker.plugin.api.source.ParameterWrite;
 import com.botmaker.plugin.api.source.PluginValues;
 import com.botmaker.plugin.api.source.RunParameter;
 import com.botmaker.plugin.api.value.Expr;
@@ -275,6 +276,31 @@ public interface StudioServices {
      * <p>Host-only because the bot's source is. {@code default} for the reason {@link #runs()} is.
      */
     default <T> Optional<Expr<T>> constant(Class<T> type, ManagedValue<?> set, PluginValues.Member member) {
+        return Optional.empty();
+    }
+
+    /**
+     * The component {@code component} of the record {@code record} of the set of records {@code set}, as a method
+     * reference of the functional type {@code type} ({@code Shapes.RecentApp::name}): what an edit passes for a
+     * record's part the plugin just declared ({@link PluginValues#addRecord}) or read ({@link PluginValues#records}),
+     * found by the host's own reading of the bot, never by a label. Empty when the bot declares no such component, or
+     * it does not fit {@code type}.
+     *
+     * <p>Host-only because the bot's source is. {@code default} for the reason {@link #runs()} is.
+     */
+    default <F> Optional<Expr<F>> component(Class<F> type, ManagedValue<?> set, PluginValues.RecordOf record,
+                                            PluginValues.Component component) {
+        return Optional.empty();
+    }
+
+    /**
+     * The during-a-run parameter {@code written} added ({@link PluginValues#addRunParameter}), as {@link #parameters}
+     * gives it: what an edit passes for a parameter the plugin just made, found by the host's own reading of the bot.
+     * Empty when the bot declares no such parameter of {@code type}.
+     *
+     * <p>Host-only because the bot's {@code params} are. {@code default} for the reason {@link #runs()} is.
+     */
+    default <T> Optional<Expr<T>> parameter(Class<T> type, ParameterWrite written) {
         return Optional.empty();
     }
 

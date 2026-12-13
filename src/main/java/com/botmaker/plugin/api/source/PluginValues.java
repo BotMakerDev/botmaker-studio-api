@@ -627,6 +627,15 @@ public interface PluginValues {
     }
 
     /**
+     * The during-a-run parameter {@code named} names, an expression a host gave ({@code StudioServices.reference},
+     * {@code StudioServices.parameters}): its type, value and age, found by the host's own reading, never by a label.
+     * Empty for an expression naming none, or a parameter that does not change during a run.
+     */
+    default Optional<RunParameter> runParameter(Expr<?> named) {
+        return Optional.empty();
+    }
+
+    /**
      * Adds the during-a-run parameter {@code write} to its group, in {@code params/} and the starting copy, creating
      * the group when the bot has none of that name.
      *
