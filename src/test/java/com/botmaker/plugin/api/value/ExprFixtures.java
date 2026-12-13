@@ -1,0 +1,156 @@
+// SPDX-FileCopyrightText: 2026 LiQiyeDev
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+package com.botmaker.plugin.api.value;
+
+import java.lang.reflect.Executable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/** Plugin-like types and a host that records what the typed forms hand it, for {@link RefTest} and {@link ExprTest}. */
+public final class ExprFixtures {
+
+    private ExprFixtures() {
+    }
+
+    public static final class Picture {
+    }
+
+    public enum State { ON, OFF }
+
+    public static final class Look {
+        public static Look of(Picture picture, State state) {
+            return new Look();
+        }
+    }
+
+    public static final class Goal {
+    }
+
+    public static final class Condition {
+    }
+
+    public static final class Tree {
+        public Tree(String name) {
+        }
+
+        public Tree dragged() {
+            return this;
+        }
+
+        public Tree wheel(int notches) {
+            return this;
+        }
+
+        @Override
+        public String toString() {
+            return "tree";
+        }
+
+        Tree hidden() {
+            return this;
+        }
+    }
+
+    public static final class Do {
+        public static Do press(Picture picture) {
+            return new Do();
+        }
+
+        public Do first() {
+            return this;
+        }
+
+        public Do serves(Goal... goals) {
+            return this;
+        }
+
+        public Do needs(Goal... goals) {
+            return this;
+        }
+
+        public Do needs(Condition... conditions) {
+            return this;
+        }
+
+        public Do between(int from, int to, State state) {
+            return this;
+        }
+    }
+
+    /** One step a fake expression was given: its operation, the method, the arguments. */
+    public record Step(String operation, Executable method, List<Expr<?>> args) {
+    }
+
+    /** An expression that records each base call; {@code of} and {@code call} build one through {@link FakeHost}. */
+    public record FakeExpr<T>(Class<T> type, T plain, List<Step> steps) implements Expr<T> {
+
+        @Override
+        public T value() {
+            return plain;
+        }
+
+        @Override
+        public Optional<String> label() {
+            return Optional.empty();
+        }
+
+        @Override
+        public boolean kept() {
+            return false;
+        }
+
+        @Override
+        public boolean has(Ref call) {
+            Executable target = Ref.step(call, type);
+            return steps.stream().anyMatch(s -> s.method().equals(target));
+        }
+
+        @Override
+        public List<Expr<?>> args(Ref call) {
+            Executable target = Ref.step(call, type);
+            return steps.stream().filter(s -> s.method().equals(target)).findFirst().map(Step::args).orElse(List.of());
+        }
+
+        @Override
+        public Expr<T> add(Ref call, List<? extends Expr<?>> args) {
+            return with(new Step("add", Ref.step(call, type), List.copyOf(args)));
+        }
+
+        @Override
+        public Expr<T> set(Ref call, List<? extends Expr<?>> args) {
+            return with(new Step("set", Ref.step(call, type), List.copyOf(args)));
+        }
+
+        @Override
+        public Expr<T> remove(Ref call) {
+            return with(new Step("remove", Ref.step(call, type), List.of()));
+        }
+
+        private Expr<T> with(Step step) {
+            Ref.check(step.method(), step.args());
+            List<Step> more = new ArrayList<>(steps);
+            more.add(step);
+            return new FakeExpr<>(type, plain, List.copyOf(more));
+        }
+    }
+
+    /** Registered in the test resources' {@code META-INF/services}. */
+    public static final class FakeHost implements Expr.Host {
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> Expr<T> of(T plain) {
+            return new FakeExpr<>((Class<T>) plain.getClass(), plain, List.of());
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> Expr<T> call(Executable factory, List<Expr<?>> args) {
+            Class<T> type = (Class<T>) (factory instanceof java.lang.reflect.Method m ? m.getReturnType()
+                    : factory.getDeclaringClass());
+            return new FakeExpr<>(type, null, List.of(new Step("call", factory, args)));
+        }
+    }
+}

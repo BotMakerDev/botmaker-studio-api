@@ -7,6 +7,7 @@ import com.botmaker.plugin.api.StudioServices;
 import com.botmaker.plugin.api.source.ManagedValue;
 import com.botmaker.plugin.api.source.PluginValues;
 import com.botmaker.plugin.api.value.ComponentType;
+import com.botmaker.plugin.api.value.Expr;
 
 import java.util.Optional;
 
@@ -93,6 +94,36 @@ public interface ValueContext {
     default Optional<String> write(Object value) {
         set(value);
         return Optional.empty();
+    }
+
+    /**
+     * The value as the bot wrote it: the calls that build it, the constant or parameter it names, or a plain value —
+     * what an editor of a value built by calls reads, and edits by its steps ({@link Expr}).
+     *
+     * <p>Use it rather than {@link #value} for any type a chain of calls builds ({@code Do}, {@code Tree}): the
+     * object forgets which calls were written, which constant was named, and every comment, and an edit written back
+     * from it would lose them. {@link #value} stays the simple way for a plain value — a number, a colour, a zone.
+     *
+     * <p>{@code default} for a host older than this method, which reads no expression.
+     *
+     * @throws UnsupportedOperationException on such a host
+     */
+    default <T> Expr<T> expression(Class<T> type) {
+        throw new UnsupportedOperationException("This host reads no expression");
+    }
+
+    /**
+     * Writes {@code edited} in place of the slot's expression: only the parts the editor changed are rewritten,
+     * every other call, constant, parameter and comment stays as the bot wrote it. Call it on the JavaFX application
+     * thread.
+     *
+     * <p>Answers as {@link #write} does: empty when written, else the sentence saying why not — a step the type
+     * does not have, an argument that does not fit, a write that would not compile — and nothing is changed.
+     *
+     * <p>{@code default} for a host older than this method, which writes nothing.
+     */
+    default Optional<String> set(Expr<?> edited) {
+        return Optional.of("This host writes no expression");
     }
 
     /**

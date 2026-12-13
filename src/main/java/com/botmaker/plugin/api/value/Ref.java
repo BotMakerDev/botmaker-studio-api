@@ -10,6 +10,8 @@ import java.lang.reflect.Executable;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
+import java.util.List;
+import java.util.StringJoiner;
 
 /**
  * A method reference a declaration names a factory by, {@code Combo::of}, resolved to the {@link Executable}
@@ -23,9 +25,10 @@ import java.util.Arrays;
  *
  * <p><b>How it is read.</b> A {@link Serializable} method reference carries a {@link SerializedLambda}, which
  * names the class, the method and its descriptor; {@link #resolve} turns that into the {@link Method} or
- * {@link java.lang.reflect.Constructor}. It runs once, where a declaration is built — a {@code static final}
- * field — so a reference that cannot be read fails the plugin's own class initialisation and tests, never a
- * bot's file.
+ * {@link java.lang.reflect.Constructor}. For a declaration it runs once, where the declaration is built — a
+ * {@code static final} field — so a reference that cannot be read fails the plugin's own class initialisation and
+ * tests, never a bot's file. An {@link Expr} edit reads its reference at each call, and a bad one throws there,
+ * with what to write instead.
  *
  * <p><b>A lambda is refused.</b> {@code (a, b) -> Combo.of(a, b)} compiles to a method of the declaring class
  * with no name the host can write, so the step throws, naming the class. Write the reference itself.
@@ -154,7 +157,8 @@ public interface Ref extends Serializable {
             // compiles a serializable Owner::method into one, so the reference in the source is not the fault.
             boolean ecj = name.matches("lambda\\$\\d+");
             throw new IllegalArgumentException("A lambda in " + owner + " was given where a method reference"
-                    + " (Owner::method) was expected: the host can only write a call it can name"
+                    + " (Owner::method) was expected: the host can only write a call it can name. javac also makes"
+                    + " one of a varargs method given its elements one by one: give them as one List"
                     + (ecj ? ". This class was compiled by ECJ (Eclipse, VS Code), which turns a method reference"
                     + " into a lambda: build it with javac, mvn clean install" : ""));
         }
@@ -168,6 +172,94 @@ public interface Ref extends Serializable {
         } catch (ReflectiveOperationException | TypeNotPresentException | IllegalArgumentException e) {
             throw new IllegalArgumentException("Cannot find " + owner + "." + name + " named by a method reference", e);
         }
+    }
+
+    /**
+     * {@link #resolve}, for a call an {@link Expr} writes: the method or constructor must also be public, since the
+     * bot calls it from its own package.
+     *
+     * @throws IllegalArgumentException as {@link #resolve} does, or naming the member that is not public
+     */
+    static Executable callable(Ref ref) {
+        Executable target = resolve(ref);
+        boolean reachable = Modifier.isPublic(target.getModifiers());
+        for (Class<?> owner = target.getDeclaringClass(); owner != null && reachable; owner = owner.getEnclosingClass())
+            reachable = Modifier.isPublic(owner.getModifiers());
+        if (!reachable)
+            throw new IllegalArgumentException(describe(target) + " is not public: a bot can only call a public"
+                    + " method of a public class");
+        return target;
+    }
+
+    /**
+     * {@link #callable}, for one step of a chain on a value of {@code type}: an instance method of that type
+     * answering it, {@code Tree::wheel} for a {@code Tree}.
+     *
+     * @throws IllegalArgumentException naming the method and what it answers when it is not such a step
+     */
+    static Method step(Ref ref, Class<?> type) {
+        Executable target = callable(ref);
+        if (!(target instanceof Method method) || Modifier.isStatic(method.getModifiers())
+                || !method.getDeclaringClass().isAssignableFrom(type) || !type.isAssignableFrom(method.getReturnType()))
+            throw new IllegalArgumentException(describe(target) + " is no step of a " + type.getSimpleName()
+                    + ": a step is a method of " + type.getSimpleName() + " answering a " + type.getSimpleName());
+        return method;
+    }
+
+    /**
+     * Checks that {@code args} fit {@code target}'s parameters, one by one by their {@link Expr#type()}; a varargs
+     * method's elements as separate arguments, or one array. A primitive parameter takes its box.
+     *
+     * @throws IllegalArgumentException naming the method, its parameters and the first argument that does not fit:
+     *                                  "Look.of takes (ImageTemplate, State); argument 2 is a String"
+     */
+    static void check(Executable target, List<? extends Expr<?>> args) {
+        Class<?>[] parameters = target.getParameterTypes();
+        for (int i = 0; i < args.size(); i++)
+            if (args.get(i) == null || args.get(i).type() == null)
+                throw new IllegalArgumentException(describe(target) + ": argument " + (i + 1) + " has no type");
+        int fixed = target.isVarArgs() ? parameters.length - 1 : parameters.length;
+        boolean wholeArray = target.isVarArgs() && args.size() == parameters.length
+                && parameters[fixed].isAssignableFrom(args.get(fixed).type());
+        if (args.size() < fixed || (!target.isVarArgs() && args.size() != fixed))
+            throw new IllegalArgumentException(describe(target) + " takes " + signature(parameters) + "; "
+                    + args.size() + " argument" + (args.size() == 1 ? "" : "s") + " given");
+        for (int i = 0; i < args.size(); i++) {
+            Class<?> wanted = i < fixed || wholeArray ? parameters[i] : parameters[fixed].getComponentType();
+            Class<?> given = args.get(i).type();
+            if (!box(wanted).isAssignableFrom(box(given)) && !widens(given, wanted))
+                throw new IllegalArgumentException(describe(target) + " takes " + signature(parameters)
+                        + "; argument " + (i + 1) + " is a " + given.getSimpleName());
+        }
+    }
+
+    /** Whether a boxed number fills a wider primitive, as javac lets {@code 5} fill a {@code long} or a {@code double}. */
+    private static boolean widens(Class<?> given, Class<?> wanted) {
+        List<Class<?>> wider = List.of(byte.class, short.class, int.class, long.class, float.class, double.class);
+        Class<?> from = unbox(given);
+        int to = wider.indexOf(wanted);
+        if (from == char.class) return to >= wider.indexOf(int.class);
+        int at = wider.indexOf(from);
+        return at >= 0 && to > at;
+    }
+
+    private static Class<?> unbox(Class<?> type) {
+        return type.isPrimitive() ? type : MethodType.methodType(type).unwrap().returnType();
+    }
+
+    private static String describe(Executable target) {
+        String owner = target.getDeclaringClass().getSimpleName();
+        return target instanceof Method ? owner + "." + target.getName() : "new " + owner;
+    }
+
+    private static String signature(Class<?>[] parameters) {
+        StringJoiner joined = new StringJoiner(", ", "(", ")");
+        for (Class<?> parameter : parameters) joined.add(parameter.getSimpleName());
+        return joined.toString();
+    }
+
+    private static Class<?> box(Class<?> type) {
+        return type.isPrimitive() ? MethodType.methodType(type).wrap().returnType() : type;
     }
 
     /**

@@ -9,8 +9,10 @@ import com.botmaker.plugin.api.run.LiveRuns;
 import com.botmaker.plugin.api.run.RunEntry;
 import com.botmaker.plugin.api.run.SideRuns;
 import com.botmaker.plugin.api.source.PluginValues;
+import com.botmaker.plugin.api.value.Expr;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -236,5 +238,29 @@ public interface StudioServices {
      */
     default DevReload devReload(RunEntry entry) {
         return DevReload.REFUSED_HERE;
+    }
+
+    /**
+     * The open bot's constants of {@code type}, each an {@link Expr} labelled as the bot names it
+     * ({@code Pictures.OK}, {@code Screens.TAVERN.beerBuy}): what a picker offers, and what an editor passes as an
+     * argument so the bot keeps naming the constant rather than an equal value built in place.
+     *
+     * <p>Host-only because the bot's source is. {@code default} for the reason {@link #runs()} is: a host with no
+     * project answers none.
+     */
+    default <T> List<Expr<T>> constants(Class<T> type) {
+        return List.of();
+    }
+
+    /**
+     * The open bot's parameters and facts of {@code type}, each an {@link Expr} labelled {@code Farm › name}: an
+     * argument written as that parameter's reference, so a run reads the runner's value. Their values never cross;
+     * {@link Expr#value()} of one is {@link Expr.Unreadable}.
+     *
+     * <p>Host-only because the bot's {@code params} are. {@code default} for the reason {@link #runs()} is: a host
+     * with no project answers none.
+     */
+    default <T> List<Expr<T>> parameters(Class<T> type) {
+        return List.of();
     }
 }

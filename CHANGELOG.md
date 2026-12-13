@@ -19,6 +19,20 @@ is allowed to make. Additions arrive as `default` methods.
 
 ### Added
 
+- `value.Expr` (2026-12-13): your window or tool reads and edits a value as the bot wrote it — the calls that build
+  it, a constant or parameter it names, a plain value — instead of the object it evaluates to, so an edit keeps every
+  call, constant and comment it did not touch. Name a call by method reference (`tree.set(Tree::wheel, Expr.of(5))`);
+  every argument is an `Expr` (`Expr.of` for a plain value, one of `StudioServices.constants`/`parameters` for a
+  named one); a varargs call's elements come as one `List`; a query of a varargs or overloaded method takes a typed
+  constant (`Ref.Of2<Do, Goal[], Do> SERVES = Do::serves`). `ValueContext.expression(Class)` and `set(Expr)` read and
+  write a slot; `Ref.callable`, `step` and `check` say why a call is refused.
+
+### Changed
+
+- **Break:** `PluginValues.appendCall(String method, Expr<?> call)` replaces `appendCall(String, Ref, Argument...)`,
+  and `PluginValues.Argument` is gone: build the call with `Expr.call(Owner::method, …)`, a constant argument from
+  `StudioServices.constants`.
+
 - `value.weave.Weaver`: the build step `botmaker-plugin-parent` runs over a plugin's compiled classes. Every link and
   factory records its call in bot-api's `Chains`, and every value type gets a `$named(String)` reference for a bot's
   constant, so the host can read and write the plugin's values as the calls that built them, with nothing from the
