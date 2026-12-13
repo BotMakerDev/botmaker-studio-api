@@ -134,6 +134,11 @@ public final class ExprFixtures {
             return with(new Step("remove", Ref.step(call, type), List.of()));
         }
 
+        @Override
+        public Expr<T> made(Ref factory, List<? extends Expr<?>> args) {
+            return with(new Step("made", Ref.callable(factory), List.copyOf(args)));
+        }
+
         private Expr<T> with(Step step) {
             Ref.check(step.method(), step.args());
             List<Step> more = new ArrayList<>(steps);

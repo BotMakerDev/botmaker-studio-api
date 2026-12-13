@@ -26,6 +26,10 @@ is allowed to make. Additions arrive as `default` methods.
   named one); a varargs call's elements come as one `List`; a query of a varargs or overloaded method takes a typed
   constant (`Ref.Of2<Do, Goal[], Do> SERVES = Do::serves`). `ValueContext.expression(Class)` and `set(Expr)` read and
   write a slot; `Ref.callable`, `step` and `check` say why a call is refused.
+- `Expr.made(factory, args…)` (2026-12-13): the same expression built by another factory or constructor call, every
+  step after it kept as written — rename `Setup.named("Home").popup()` to `Setup.named("Shop").popup()`, or turn
+  `Button.of(p)…` into `Button.cycling(List.of(p))…`. Refused for a factory that does not answer the type, and for an
+  expression that starts with no factory (a constant).
 - `Expr.list` and `Expr.elements()` (2026-12-13): a list argument the bot wrote, `List.of(a, b)`, read element by
   element and given back as a new list, the elements you kept staying as written.
   `PluginValues.add(set, member, Expr)` declares a new constant or field from its calls, and

@@ -102,6 +102,18 @@ public interface Expr<T> {
     /** This expression without any call of {@code call}; the same expression when it has none. */
     Expr<T> remove(Ref call);
 
+    /**
+     * This expression made by {@code factory(args)} in place of the factory or constructor it starts with, every step
+     * after it kept as written: {@code Setup.named("Home").popup()} with {@code made(Setup::named, Expr.of("Shop"))}
+     * is {@code Setup.named("Shop").popup()}. For what only a factory's argument says (a name, a kind), which no step
+     * can change.
+     *
+     * @throws IllegalArgumentException when {@code factory} is no public static factory or constructor answering this
+     *                                  type, an argument does not fit ({@link Ref#check}), or the expression starts with
+     *                                  no factory: a constant, a parameter, a part kept as written
+     */
+    Expr<T> made(Ref factory, List<? extends Expr<?>> args);
+
     // ── typed forms: javac checks the method and each argument's type ───────────────────────────────────
 
     /** Whether the expression calls {@code call}: {@code has(Tree::dragged)}. */
@@ -277,6 +289,27 @@ public interface Expr<T> {
     /** {@link #remove(Ref)}, a call of five arguments. */
     default <A, B, C, D, E> Expr<T> remove(Ref.Of6<T, A, B, C, D, E, ? extends T> call) {
         return remove((Ref) call);
+    }
+
+    /** {@link #made(Ref, List)}, a factory of no argument: {@code made(Pick::first)}. */
+    default Expr<T> made(Ref.Of0<? extends T> factory) {
+        return made(factory, List.of());
+    }
+
+    /** {@link #made(Ref, List)}, one argument: {@code made(Setup::named, Expr.of("Shop"))}. */
+    default <A> Expr<T> made(Ref.Of1<A, ? extends T> factory, Expr<? extends A> a) {
+        return made(factory, List.of(a));
+    }
+
+    /** {@link #made(Ref, List)}, two arguments. */
+    default <A, B> Expr<T> made(Ref.Of2<A, B, ? extends T> factory, Expr<? extends A> a, Expr<? extends B> b) {
+        return made(factory, List.of(a, b));
+    }
+
+    /** {@link #made(Ref, List)}, three arguments. */
+    default <A, B, C> Expr<T> made(Ref.Of3<A, B, C, ? extends T> factory, Expr<? extends A> a, Expr<? extends B> b,
+                                   Expr<? extends C> c) {
+        return made(factory, List.of(a, b, c));
     }
 
     // ── building one ────────────────────────────────────────────────────────────────────────────────────
