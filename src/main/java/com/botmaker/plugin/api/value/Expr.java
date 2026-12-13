@@ -139,6 +139,27 @@ public interface Expr<T> {
     Expr<T> made(Ref factory, List<? extends Expr<?>> args);
 
     /**
+     * This expression with {@code .call(args)} added where the call answers another type: what a builder's last call
+     * makes of it, {@code when.then(When::isUnset)} for {@code Need.when(Progress::boundGameId).isUnset()}, a
+     * {@code Condition}. The answer is an expression of that type, its steps this one's and the call; {@link #add}
+     * stays for a step answering this type.
+     *
+     * @throws IllegalArgumentException when {@code call} is no public instance method of this type, answers nothing,
+     *                                  or an argument is not of its parameter's type ({@link Ref#check})
+     */
+    <R> Expr<R> then(Ref call, List<? extends Expr<?>> args);
+
+    /** This expression with {@code .call()} added, answering another type: {@code then(When::isUnset)}. */
+    default <R> Expr<R> then(Ref.Of1<? super T, R> call) {
+        return then(call, List.of());
+    }
+
+    /** This expression with {@code .call(a)} added, answering another type: {@code then(When::sameAs, other)}. */
+    default <A, R> Expr<R> then(Ref.Of2<? super T, A, R> call, Expr<? extends A> a) {
+        return then(call, List.of(a));
+    }
+
+    /**
      * This expression as another type of the same value, every part as it is: a kind of it ({@code Expr<Input>} read
      * off a field, edited as the {@code Button} it is by {@code Button}'s own steps) or what it is a kind of ({@code
      * Expr<Button>} edited by {@code Input}'s steps, which match the button's own methods of the same name). Steps are

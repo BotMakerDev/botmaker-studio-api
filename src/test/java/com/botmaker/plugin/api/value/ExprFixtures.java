@@ -6,6 +6,7 @@ package com.botmaker.plugin.api.value;
 import com.botmaker.bot.params.Params;
 
 import java.lang.reflect.Executable;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,6 +38,21 @@ public final class ExprFixtures {
     /** A need on a fact, which a bot names by its reference, {@code Progress::gold}. */
     public static final class Need {
         public static Condition atLeast(Params.Of<Object, Integer> fact, Integer limit) {
+            return new Condition();
+        }
+
+        public static When when(Params.Of<Object, Integer> fact) {
+            return new When();
+        }
+    }
+
+    /** What {@code Need.when} answers, a builder whose calls answer a {@link Condition}. */
+    public static final class When {
+        public Condition isUnset() {
+            return new Condition();
+        }
+
+        public Condition above(Integer limit) {
             return new Condition();
         }
     }
@@ -163,6 +179,16 @@ public final class ExprFixtures {
 
         @Override
         @SuppressWarnings("unchecked")
+        public <R> Expr<R> then(Ref call, List<? extends Expr<?>> args) {
+            Method target = Ref.then(call, type);
+            Ref.check(target, args);
+            List<Step> more = new ArrayList<>(steps);
+            more.add(new Step("then", target, List.copyOf(args)));
+            return new FakeExpr<>((Class<R>) target.getReturnType(), null, List.copyOf(more));
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
         public <S> Expr<S> as(Class<S> kind) {
             if (!kind.isAssignableFrom(type) && !kind.isInstance(plain)) {
                 throw new IllegalArgumentException("no " + kind.getSimpleName());
@@ -190,7 +216,7 @@ public final class ExprFixtures {
         @Override
         @SuppressWarnings("unchecked")
         public <T> Expr<T> call(Executable factory, List<Expr<?>> args) {
-            Class<T> type = (Class<T>) (factory instanceof java.lang.reflect.Method m ? m.getReturnType()
+            Class<T> type = (Class<T>) (factory instanceof Method m ? m.getReturnType()
                     : factory.getDeclaringClass());
             return new FakeExpr<>(type, null, List.of(new Step("call", factory, args)));
         }

@@ -209,6 +209,21 @@ public interface Ref extends Serializable {
     }
 
     /**
+     * {@link #callable}, for a call on a value of {@code type} that answers another type ({@link Expr#then}): an
+     * instance method of that type answering something, {@code When::isUnset} for a {@code When}.
+     *
+     * @throws IllegalArgumentException naming the method when it is no such call
+     */
+    static Method then(Ref ref, Class<?> type) {
+        Executable target = callable(ref);
+        if (!(target instanceof Method method) || Modifier.isStatic(method.getModifiers())
+                || !method.getDeclaringClass().isAssignableFrom(type) || method.getReturnType() == void.class)
+            throw new IllegalArgumentException(describe(target) + " is no call on a " + type.getSimpleName()
+                    + ": it is a method of " + type.getSimpleName() + " answering a value");
+        return method;
+    }
+
+    /**
      * Checks that {@code args} fit {@code target}'s parameters, one by one by their {@link Expr#type()}; a varargs
      * method's elements as separate arguments, or one array. A primitive parameter takes its box.
      *

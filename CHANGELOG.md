@@ -19,6 +19,11 @@ is allowed to make. Additions arrive as `default` methods.
 
 ### Added
 
+- `Expr.then(call, args)` (2026-12-14): a call answering another type after an expression,
+  `when.then(When::isUnset)` for `Need.when(Progress::boundGameId).isUnset()`; `Ref.then` checks it.
+  `StudioServices.reference(type, typed)` gives the bot's own method by its reference as typed (`Puzzles::solve`,
+  `Shapes.Account::email`), as the functional type you name, or with `Enum.class` a constant of one of the bot's
+  enums (`TwoStepWay.SMS_CODE`); the host finds it in the bot's source, you parse nothing.
 - `value.Expr` (2026-12-13): your window or tool reads and edits a value as the bot wrote it — the calls that build
   it, a constant or parameter it names, a plain value — instead of the object it evaluates to, so an edit keeps every
   call, constant and comment it did not touch. Name a call by method reference (`tree.set(Tree::wheel, Expr.of(5))`);

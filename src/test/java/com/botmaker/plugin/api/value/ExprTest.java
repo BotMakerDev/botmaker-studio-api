@@ -107,6 +107,21 @@ class ExprTest {
         assertTrue(refused.getMessage().contains("argument 1 is a Integer"), refused.getMessage());
     }
 
+    /** {@code Need.when(fact).isUnset()}: a call answering another type, after the expression. */
+    @Test
+    void thenAddsACallAnsweringAnotherType() {
+        Expr<ExprFixtures.When> when = Expr.of(new ExprFixtures.When());
+
+        Expr<Condition> unset = when.then(ExprFixtures.When::isUnset);
+        Expr<Condition> above = when.then(ExprFixtures.When::above, Expr.of(5));
+
+        assertEquals(Condition.class, unset.type());
+        assertEquals("then", ((FakeExpr<?>) unset).steps().getLast().operation());
+        assertEquals(List.of(Expr.of(5)), ((FakeExpr<?>) above).steps().getLast().args());
+        assertThrows(IllegalArgumentException.class,
+                () -> when.then((Ref) (Ref.Of1<Object, String>) Object::toString, List.of(Expr.of(1))));
+    }
+
     /** {@code () -> body}, a supplier written around an expression, goes through the host. */
     @Test
     void aSupplierWrapsItsBody() {

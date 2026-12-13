@@ -288,4 +288,20 @@ public interface StudioServices {
     default <T> Optional<Expr<T>> parameter(Class<T> type, RunParameter parameter) {
         return Optional.empty();
     }
+
+    /**
+     * The open bot's method {@code typed} names, {@code Puzzles::solve} or {@code Shapes.Account::email}, as a method
+     * reference of the functional type {@code type}: what an edit passes for an argument the bot fills with one of its
+     * own methods ({@code Custom.of(Puzzles::solve)}), which the plugin cannot compile against. The host reads
+     * {@code typed} and finds the method in the bot's own source, never by a label; its value is
+     * {@link Expr.Unreadable} here. Empty when {@code typed} is no method reference, the bot declares no such method,
+     * or it does not fit {@code type} (its arguments, a receiver counted for an instance method). For {@code type}
+     * {@code Enum}, {@code typed} names a constant of one of the bot's enums instead, {@code TwoStepWay.SMS_CODE}: an
+     * argument typed by an enum only the bot declares ({@code Do.pressFirst}).
+     *
+     * <p>Host-only because the bot's source is. {@code default} for the reason {@link #runs()} is.
+     */
+    default <F> Optional<Expr<F>> reference(Class<F> type, String typed) {
+        return Optional.empty();
+    }
 }
