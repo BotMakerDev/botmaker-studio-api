@@ -58,8 +58,7 @@ class SlotEditorTest {
         return new ValueContext() {
             @Override public TypeRef type() { return STRING; }
             @Override public <T> Optional<T> value(Class<T> type) { return Optional.empty(); }
-            @Override public void set(Object value) {}
-            @Override public String source() { return "\"570\""; }
+            @Override public Optional<String> set(Object value) { return Optional.empty(); }
             @Override public StudioServices services() { return null; }
         };
     }
@@ -70,8 +69,7 @@ class SlotEditorTest {
         return new SlotContext() {
             @Override public TypeRef type() { return STRING; }
             @Override public <T> Optional<T> value(Class<T> type) { return Optional.empty(); }
-            @Override public void set(Object value) {}
-            @Override public String source() { return "\"570\""; }
+            @Override public Optional<String> set(Object value) { return Optional.empty(); }
             @Override public StudioServices services() { return null; }
             @Override public Optional<Executable> enclosingExecutable() { return Optional.ofNullable(resolved); }
             @Override public int argIndex() { return index; }

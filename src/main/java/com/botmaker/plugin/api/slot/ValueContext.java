@@ -65,36 +65,21 @@ public interface ValueContext {
 
     /**
      * Replaces the value with {@code value}, writing whatever Java spells it and adding the imports it
-     * needs.
+     * needs: empty when written, else the sentence saying why not — a value of a type no loaded plugin writes, a
+     * value built by calls (edit that by {@link #expression}), or none at all. A refused value leaves what the file
+     * held untouched, and the host says why on the status line too, for an editor that does not show it itself.
      *
      * <p>Call it on the JavaFX application thread. Calling it repeatedly is fine — each call replaces what
      * the previous one wrote — which is what lets a live editor track a drag.
      *
      * <p>The host writes it through the {@link com.botmaker.plugin.api.value.ComponentType} that owns
-     * {@code value}'s class, or as a JDK literal, or as an enum constant. A value of a type no plugin owns
-     * is ignored rather than written half-way: there is no expression for it.
+     * {@code value}'s class, or as a JDK literal, or as an enum constant.
      *
      * <p><b>The host owns every character of syntax around this.</b> It writes the expression into the node
      * it came from and reformats nothing else, so a file that had comments and helpers beside the value
      * still has them afterwards.
-     *
-     * <p>A value the host cannot write is told to the user on the status line. An editor that wants to know
-     * itself — to keep the old value shown, or to say why — calls {@link #write} instead.
      */
-    void set(Object value);
-
-    /**
-     * {@link #set}, answering whether it happened: empty when {@code value} was written, else the sentence
-     * saying why not — a value of a type no loaded plugin writes, or none at all. A refused value leaves what
-     * the file held untouched.
-     *
-     * <p>{@code default} for a host older than this method, which answers empty after an ordinary
-     * {@link #set}: it cannot say more, and an editor written against this one must still run there.
-     */
-    default Optional<String> write(Object value) {
-        set(value);
-        return Optional.empty();
-    }
+    Optional<String> set(Object value);
 
     /**
      * The value as the bot wrote it: the calls that build it, the constant or parameter it names, or a plain value —
@@ -117,7 +102,7 @@ public interface ValueContext {
      * every other call, constant, parameter and comment stays as the bot wrote it. Call it on the JavaFX application
      * thread.
      *
-     * <p>Answers as {@link #write} does: empty when written, else the sentence saying why not — a step the type
+     * <p>Answers as {@link #set(Object)} does: empty when written, else the sentence saying why not — a step the type
      * does not have, an argument that does not fit, a write that would not compile — and nothing is changed.
      *
      * <p>{@code default} for a host older than this method, which writes nothing.
@@ -152,15 +137,6 @@ public interface ValueContext {
         if (set == null || member == null) return Optional.of("No constant to write.");
         return Optional.of("This version of BotMaker cannot write " + member + " by its name; update BotMaker.");
     }
-
-    /**
-     * The value exactly as the bot's Java writes it — never {@code null}, {@code ""} when there is none.
-     *
-     * <p>The escape hatch, and only that. Read it to <em>show</em> an expression {@link #value(Class)}
-     * could not decode, so the user sees what is actually in their file; do not parse it. Everything that
-     * used to parse it is the host's job now.
-     */
-    String source();
 
     /** The host services an editor may use: theming, dialogs, the open project and its values. */
     StudioServices services();

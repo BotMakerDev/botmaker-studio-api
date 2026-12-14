@@ -15,8 +15,9 @@ that is the comparison that is actually true across two classloaders. A slot's c
 plugin could have named — and `SlotEditor.onParameter` compares the parameter's annotations by name.
 
 **3. No syntax tree and no Java text, in either direction.** An editor reads a value
-(`ValueContext.value(Class)`) and writes one (`set(Object)`); the host owns every character of syntax. The
-one string left is `ValueContext.source()`, to *show* what the grammar could not read, never to parse. A
+(`ValueContext.value(Class)`) and writes one (`set(Object)`, answering why not when it cannot); the host owns
+every character of syntax. What the grammar could not read is a part of `ValueContext.expression` kept as
+written, its `label()` shown, never parsed; `ValueContext.source()` went on 2026-12-14. A
 fresh value the bot re-evaluates is `PluginType.freshCall()`, a `Method` the host writes with its import.
 **`SlotContext.siblingRun()`** hands several sibling arguments over as one list of values
 (`SlotRun.Element`s, `null` value when unreadable, kept exactly as written when handed back), with what only

@@ -53,8 +53,7 @@ class ContextDefaultsTest {
             @Override public <T> Optional<T> value(Class<T> type) {
                 return type == String.class ? Optional.of(type.cast("x")) : Optional.empty();
             }
-            @Override public void set(Object value) {}
-            @Override public String source() { return "\"x\""; }
+            @Override public Optional<String> set(Object value) { return Optional.empty(); }
             @Override public StudioServices services() { return null; }
         };
     }
@@ -64,8 +63,7 @@ class ContextDefaultsTest {
         return new SlotContext() {
             @Override public TypeRef type() { return STRING; }
             @Override public <T> Optional<T> value(Class<T> type) { return Optional.empty(); }
-            @Override public void set(Object value) {}
-            @Override public String source() { return "\"570\""; }
+            @Override public Optional<String> set(Object value) { return Optional.empty(); }
             @Override public StudioServices services() { return null; }
             @Override public Optional<Executable> enclosingExecutable() { return Optional.empty(); }
             @Override public int argIndex() { return 0; }
@@ -117,22 +115,6 @@ class ContextDefaultsTest {
         assertEquals("", unread.source(), "never null");
     }
 
-    /** A host older than {@code write} still writes through it: the call is its {@code set}, answered as done. */
-    @Test
-    void anOlderHostWritesThroughSetAndReportsNothing() {
-        List<Object> set = new java.util.ArrayList<>();
-        ValueContext older = new ValueContext() {
-            @Override public TypeRef type() { return STRING; }
-            @Override public <T> Optional<T> value(Class<T> type) { return Optional.empty(); }
-            @Override public void set(Object value) { set.add(value); }
-            @Override public String source() { return ""; }
-            @Override public StudioServices services() { return null; }
-        };
-
-        assertTrue(older.write("y").isEmpty());
-        assertEquals(List.of("y"), set);
-    }
-
     /** A host older than {@code member}/{@code writeMember} names no member and refuses to write one, writing nothing. */
     @Test
     void anOlderHostNamesNoMemberAndRefusesToWriteOne() {
@@ -140,8 +122,7 @@ class ContextDefaultsTest {
         ValueContext older = new ValueContext() {
             @Override public TypeRef type() { return STRING; }
             @Override public <T> Optional<T> value(Class<T> type) { return Optional.empty(); }
-            @Override public void set(Object value) { set.add(value); }
-            @Override public String source() { return ""; }
+            @Override public Optional<String> set(Object value) { set.add(value); return Optional.empty(); }
             @Override public StudioServices services() { return null; }
         };
 
@@ -153,11 +134,10 @@ class ContextDefaultsTest {
     }
 
     @Test
-    void aValueCarriesItsTypedValueAndTheSourceItWasWrittenAs() {
+    void aValueCarriesItsTypedValue() {
         ValueContext value = row();
 
         assertEquals("x", value.value(String.class).orElseThrow());
-        assertEquals("\"x\"", value.source(), "the escape hatch, for an expression nothing can decode");
         assertTrue(value.value(Integer.class).isEmpty(), "asking for a type nothing owns is empty, not a throw");
     }
 }

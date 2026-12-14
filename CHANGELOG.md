@@ -19,6 +19,14 @@ is allowed to make. Additions arrive as `default` methods.
 
 ### Removed
 
+- `ValueContext.source()` and `ValueContext.write(Object)` (2026-12-14, plan `2026-12-13-plugin-expressions.md`
+  phase 10): `set(Object)` now answers `Optional<String>`, empty when written, else why not, as `write` did; a host
+  still tells its status line. What the grammar could not read is shown from `expression(type).label()`, a part kept
+  as written. `PluginValues.addClass(ManagedValue, String, Object)` went too: a class is added with its setup as an
+  `Expr` (`Expr.call(Setup::named, Expr.of("Market"))`). `ComponentType`'s several factories, `DeclaredCall.when`,
+  `Held`, `methods()`/`classes()` as names and `appendCall`'s method name stay: the SDK's elements, picture tags and
+  plan parts are still written from objects, and a method name is typed into a reference by the slot it lands in.
+
 - `value.weave` whole (`Weaver` and its build step; 2026-12-14, plan `2026-12-13-plugin-expressions.md` phase 9,
   never released): a plugin's classes are no longer woven and record nothing. A window or tool reads and edits a
   value as the bot wrote it, an `Expr`; a value a run made, with links its declared factory cannot rebuild, is refused

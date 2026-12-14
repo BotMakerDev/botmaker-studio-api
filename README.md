@@ -80,8 +80,8 @@ editors.
 
 **No plugin reads or writes Java.** An editor is handed the value (`ctx.value(Greeting.class)`) and hands one
 back (`ctx.set(new Greeting("you", 2))`); the host writes the call and reads it back through the type's
-declared parts. A value nobody can decode — a variable, a call — stays readable as `ctx.source()` and is
-shown read-only. No syntax tree crosses the boundary in either direction.
+declared parts. A value nobody can decode — a variable, a call — is read as the bot wrote it,
+`ctx.expression(type)`, its parts kept as written and its `label()` what a pill shows. No syntax tree crosses the boundary in either direction.
 
 **A managed value is Java in the bot, marked with the plugin's own annotation.** The annotation carries
 `@ManagedMarker`, and its `value()` is a constant of an enum nested in it:

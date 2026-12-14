@@ -107,8 +107,7 @@ class PluginValuesTest {
         ValueContext ctx = new ValueContext() {
             @Override public TypeRef type() { return TypeRef.unresolved("String"); }
             @Override public <T> Optional<T> value(Class<T> type) { return Optional.empty(); }
-            @Override public void set(Object value) { }
-            @Override public String source() { return "Names.ORE"; }
+            @Override public Optional<String> set(Object value) { return Optional.empty(); }
             @Override public StudioServices services() { return null; }
         };
 

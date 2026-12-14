@@ -344,14 +344,9 @@ public interface PluginValues {
      * Declares {@code public static final class <Member> extends <element> { @Override public <S> setup() { return
      * <setup>; } }} and {@code public static final <Member> member = new <Member>();} after the set's last class,
      * the class named after {@code member} in UpperCamelCase ({@code FAVORED_SHOP} is {@code FavoredShop}) and the
-     * setup written by the grammar as a value of the setup method's return type. Refused when the set is not of
-     * classes, a name is not a Java name or is taken, or {@code setup} is one no loaded plugin declares.
+     * setup the expression to write, {@code Expr.call(Setup::named, Expr.of("Market"))}. Refused when the set is not
+     * of classes, a name is not a Java name or is taken, or {@code setup} is not a value of the setup method's type.
      */
-    default Optional<String> addClass(ManagedValue<?> set, String member, Object setup) {
-        return Optional.of(NO_SOURCE_TREE);
-    }
-
-    /** {@link #addClass(ManagedValue, String, Object)} with the setup given as the expression to write. */
     default Optional<String> addClass(ManagedValue<?> set, String member, Expr<?> setup) {
         return Optional.of(NO_SOURCE_TREE);
     }
