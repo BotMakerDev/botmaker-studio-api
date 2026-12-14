@@ -17,6 +17,9 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+- **`Expr.has` and `args` read a step before a `then`** (2026-12-14, javadoc only): a step on a type the chain passed
+  through is read, `has(HAS)` of `Need.when(fact).has(a, b)`; no signature changed.
+
 ### Added
 
 - `PluginValues.member(set, named)`: the constant of an open set an expression names, `from(HOME.market)`'s argument

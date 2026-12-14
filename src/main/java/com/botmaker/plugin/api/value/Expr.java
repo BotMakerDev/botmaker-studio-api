@@ -129,7 +129,9 @@ public interface Expr<T> {
      * Whether the expression calls {@code call}. For a {@link Ref} held in a variable; inline, write the typed form,
      * {@code has(Tree::dragged)}. A static factory or a constructor asks whether the expression starts with it, that
      * very class's: held in a typed constant, {@code Ref.Of1<ImageTemplate, Button> OF = Button::of}, since an inline
-     * reference would be taken for a step.
+     * reference would be taken for a step. A step on a type the chain passes through, written by {@link #then}, is
+     * read too: {@code has(HAS)} of {@code Need.when(fact).has(a, b)}, a {@code Condition}, with {@code Ref.Of3<…> HAS
+     * = Need.When::has}; {@link #args(Ref)} likewise gives its arguments.
      */
     boolean has(Ref call);
 
