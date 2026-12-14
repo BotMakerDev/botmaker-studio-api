@@ -201,11 +201,24 @@ public interface Ref extends Serializable {
      */
     static Method step(Ref ref, Class<?> type) {
         Executable target = callable(ref);
-        if (!(target instanceof Method method) || Modifier.isStatic(method.getModifiers())
-                || !method.getDeclaringClass().isAssignableFrom(type) || !type.isAssignableFrom(method.getReturnType()))
-            throw new IllegalArgumentException(describe(target) + " is no step of a " + type.getSimpleName()
-                    + ": a step is a method of " + type.getSimpleName() + " answering a " + type.getSimpleName());
-        return method;
+        if (target instanceof Method method && !Modifier.isStatic(method.getModifiers())
+                && method.getDeclaringClass().isAssignableFrom(type)) {
+            // A supertype's method the type overrides answering itself is its step: Input::tried on a Button, whose
+            // tried() answers a Button, as the bot's .tried() on it compiles.
+            Method own = overriding(method, type);
+            if (type.isAssignableFrom(own.getReturnType())) return own;
+        }
+        throw new IllegalArgumentException(describe(target) + " is no step of a " + type.getSimpleName()
+                + ": a step is a method of " + type.getSimpleName() + " answering a " + type.getSimpleName());
+    }
+
+    /** {@code method} as {@code type} declares or inherits it, the most specific answer chosen; itself when not public there. */
+    private static Method overriding(Method method, Class<?> type) {
+        try {
+            return type.getMethod(method.getName(), method.getParameterTypes());
+        } catch (NoSuchMethodException notPublic) {
+            return method;
+        }
     }
 
     /**

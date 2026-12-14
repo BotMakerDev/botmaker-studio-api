@@ -62,6 +62,18 @@ public final class ExprFixtures {
         return new FakeExpr<>(Integer.class, null, List.of(new Step("parameter", null, List.of())));
     }
 
+    /** A supertype whose step a subtype overrides answering itself, as the SDK's {@code Input.tried()}. */
+    public interface Input {
+        Input tried();
+    }
+
+    public static final class Button implements Input {
+        @Override
+        public Button tried() {
+            return this;
+        }
+    }
+
     public static final class Tree {
         public Tree(String name) {
         }

@@ -3,7 +3,9 @@
 
 package com.botmaker.plugin.api.value;
 
+import com.botmaker.plugin.api.value.ExprFixtures.Button;
 import com.botmaker.plugin.api.value.ExprFixtures.Condition;
+import com.botmaker.plugin.api.value.ExprFixtures.Input;
 import com.botmaker.plugin.api.value.ExprFixtures.Do;
 import com.botmaker.plugin.api.value.ExprFixtures.Goal;
 import com.botmaker.plugin.api.value.ExprFixtures.Look;
@@ -49,6 +51,14 @@ class RefTest {
         Ref.Of1<Tree, Tree> hidden = Tree::hidden;
         var refused = assertThrows(IllegalArgumentException.class, () -> Ref.callable(hidden));
         assertTrue(refused.getMessage().startsWith("Tree.hidden is not public"), refused.getMessage());
+    }
+
+    /** A supertype's step, overridden answering the subtype: the bot's {@code .tried()} on a Button. */
+    @Test
+    void supertypeStepOverriddenIsTheSubtypesStep() throws NoSuchMethodException {
+        Ref.Of1<Input, Input> tried = Input::tried;
+        assertEquals(Button.class.getMethod("tried"), Ref.step(tried, Button.class));
+        assertEquals(Input.class.getMethod("tried"), Ref.step(tried, Input.class));
     }
 
     @Test

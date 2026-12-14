@@ -17,6 +17,12 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+### Fixed
+
+- An `Expr` step named on a supertype is the subtype's step when the subtype overrides it answering itself
+  (2026-12-14, plan `2026-12-13-plugin-expressions.md` phase 12b): `Input::tried` added to a `Button` expression
+  was refused as "no step of a Button", though the bot's `.tried()` on it compiles.
+
 ### Removed
 
 - `ValueContext.source()` and `ValueContext.write(Object)` (2026-12-14, plan `2026-12-13-plugin-expressions.md`
