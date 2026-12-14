@@ -19,11 +19,11 @@ type nobody draws), plus a `ComponentType<T>` when its Java is a call.
 - **A plugin's own type is read by name** (`writtenAs(Owner::factory)`, 2026-11-01): a factory's parts pair
   with readers by name *and* type on the compiled class. That is more than a string match — the types must
   fit — and it is checked once, when the plugin's tests build the declaration; a bot never sees a mismatch.
-  Types the plugin does not own keep explicit accessors. **Links are recorded, never declared** (2026-12-12,
-  `value.weave`, spec `2026-12-11-recorded-chains-design.md` in the umbrella): plugin-parent's build weaves the
-  plugin's classes so each value holds the calls that made it (bot-api `Chains`), a public constructor of a
-  woven class with links as its head, never a record's canonical constructor; the host writes and reads a chain
-  by those calls, and a value without them by its factory's parts alone.
+  Types the plugin does not own keep explicit accessors. **Links are never declared** (2026-12-12): a link is a
+  public method of the plugin's class answering its type, and a window edits the chain the bot wrote as a
+  `value.Expr` (2026-12-14, spec `2026-12-13-plugin-expressions-design.md` in the umbrella; the build-time weaver
+  that recorded calls is gone). A value a run made, with no expression, is written by its factory's parts alone,
+  and a chain type with no declared factory is refused.
 - **`ComponentType.factory()` is an `Executable`**: a constructor, a public static method, or an instance
   method on part 0 that the host reads and never writes (`Precision.TIGHT.minArea(400)`)
   (`../docs/refactor/35-typed-value-reader.md`).

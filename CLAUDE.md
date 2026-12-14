@@ -42,10 +42,8 @@ every plugin with a bot-side half need it, and does it name nothing but this mod
 run-time half reads and writes its own values of this PC, served by the run's agent, refused without one. And
 `run.RunArguments` (2026-11-18, web discovery plan phase 4): a declared run's main reads what it was started with,
 the `-Dbotmaker.run.arguments` property the host sets (Base64-URL JSON, read by the package's own `RunJson`).
-And one build-time class, `value.weave.Weaver` (2026-12-11, spec `2026-12-11-recorded-chains-design.md`): JDK only
-(`java.lang.classfile`), run by `botmaker-plugin-parent` over a plugin's compiled classes; it names bot-api's
-`Chains` only as a class-file reference. A sealed interface's `$named` goes through a permitted class, never a
-permitted class of the weaver's own: javac counts it, and a bot's exhaustive `switch` would stop compiling.
+The build-time weaver (`value.weave`, 2026-12-11) is gone (2026-12-14, plan `2026-12-13-plugin-expressions.md` phase
+9): a plugin edits a value as the bot wrote it, a `value.Expr`, and nothing records calls.
 
 Studio is the host; `botmaker-sdk` is the first plugin — a *privileged default* plugin, but a plugin, with
 no back door. If the SDK needs something this module does not expose, the contract is wrong, not the SDK.

@@ -17,6 +17,13 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+### Removed
+
+- `value.weave` whole (`Weaver` and its build step; 2026-12-14, plan `2026-12-13-plugin-expressions.md` phase 9,
+  never released): a plugin's classes are no longer woven and record nothing. A window or tool reads and edits a
+  value as the bot wrote it, an `Expr`; a value a run made, with links its declared factory cannot rebuild, is refused
+  by the host's writer, its message naming the type. The `Weaver` entry below describes the unreleased design.
+
 ### Added
 
 - `Expr.then(call, args)` (2026-12-14): a call answering another type after an expression,

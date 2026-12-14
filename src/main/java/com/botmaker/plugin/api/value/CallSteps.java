@@ -39,9 +39,8 @@ import java.util.function.Function;
  * read under another name.
  *
  * <p>A part a reader could not tell from the next — a {@code boolean}, a third {@code int} — is better a named
- * link after the call than an argument in it. A plugin's own type declares no links: the build records the calls
- * that made each value, and the host reads and writes its chain by them (spec
- * {@code 2026-12-11-recorded-chains-design.md}).
+ * link after the call than an argument in it. A plugin's own type declares no links: the host reads and writes its
+ * chain as the bot wrote it, an {@link Expr} (spec {@code 2026-12-13-plugin-expressions-design.md}).
  *
  * <p><b>One accessor per part, in the factory's order</b>, and javac counts them: there is one
  * {@code writtenAs} per number of parts, and the accessors' types are what pick an overloaded factory

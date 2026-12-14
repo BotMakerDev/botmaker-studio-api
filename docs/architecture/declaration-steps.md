@@ -45,7 +45,7 @@ maintainer's call, over a toolkit builder: a plugin needs no toolkit to declare 
   on the compiled class (`-parameters`, on in `botmaker-plugin-parent`). A mismatch is refused when the
   declaration is built, so the plugin's own tests (`PluginTests.assertDeclared`) catch it, never a bot. No link
   is declared (2026-12-12; `@Link`, `.with`, `.withEach` and `.flag` removed): the calls after the factory are
-  the ones each value recorded (`value.weave`, `value-vocabulary.md`).
+  the ones the bot wrote, edited as an `Expr` (`value-vocabulary.md`).
 - **Several factories, no predicate.** The host writes a value with `ComponentType.writer(declarations, v)`:
   the first that `writes` it and `rebuilds` it (`build(components(v))` equals `v`), else the first that writes
   it — so a value holding a lambda, equal only to itself, still has a writer. `.when` is for what equality

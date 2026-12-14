@@ -27,8 +27,8 @@ import java.util.function.Supplier;
 /**
  * What a declared call is made of — the factory, how a value comes apart, how it is built back, the constants
  * a value equal to one is written as — and the derivations that let a declaration state only the factory and the
- * parts. Immutable; every {@code with} answers a copy. A plugin type's links are not declared: the build records the
- * calls that made a value (spec {@code 2026-12-11-recorded-chains-design.md}).
+ * parts. Immutable; every {@code with} answers a copy. A plugin type's links are not declared: a window edits the
+ * calls the bot wrote as an {@link Expr} (spec {@code 2026-12-13-plugin-expressions-design.md}).
  *
  * <p>{@code held} has one entry per accessor, the {@link Held} part standing there or {@code null} for a plain
  * accessor.
