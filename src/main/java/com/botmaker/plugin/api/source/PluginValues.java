@@ -223,6 +223,17 @@ public interface PluginValues {
     }
 
     /**
+     * The constant of {@code set} that {@code named} names: an argument read off the bot, {@code from(HOME.market)}'s
+     * {@code HOME.market} being {@code Member.of("HOME", "market")} of the screens, or one
+     * {@link com.botmaker.plugin.api.StudioServices#constant} gave. What an editor reads a reference by without
+     * evaluating it, found by the host's own reading of the bot, never by a label. Empty for an expression naming
+     * none of {@code set}'s constants, or on a host with no project.
+     */
+    default Optional<Member> member(ManagedValue<?> set, Expr<?> named) {
+        return Optional.empty();
+    }
+
+    /**
      * One constant's initialiser as a value — {@code new ImageTemplate("…/ore.png")} for {@code Pictures.ORE}
      * — read and written through the same context a slot is. Empty when there is no such constant, or its
      * initialiser is not one the grammar reads, and always for an enum set's constant

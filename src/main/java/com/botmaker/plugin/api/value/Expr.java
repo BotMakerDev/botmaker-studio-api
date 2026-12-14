@@ -215,6 +215,16 @@ public interface Expr<T> {
         return args.size() == 1 ? Optional.of((Expr<A>) args.getFirst()) : Optional.empty();
     }
 
+    /**
+     * The first argument of {@code call}, as {@link #args(Ref)} gives them: what a factory held in a typed constant
+     * was given, {@code arg(WAY_OF)} of {@code Way.of(HOME.market)} with {@code Ref.Of1<Input, Way> WAY_OF = Way::of};
+     * empty when the expression neither starts with nor calls it. Unchecked, as {@link #args(Ref)} is: the typed
+     * {@code arg(Ref.Of2)} is the one to use for a call of this expression's own type.
+     */
+    default Optional<Expr<?>> arg(Ref call) {
+        return args(call).stream().findFirst();
+    }
+
     /** {@link #args(Ref)} of a call of one argument. */
     default <A> List<Expr<?>> args(Ref.Of2<T, A, ? extends T> call) {
         return args((Ref) call);
@@ -291,6 +301,14 @@ public interface Expr<T> {
     /** This expression with the argument of {@code call} replaced, the call added when absent: {@code set(Tree::wheel, Expr.of(5))}. */
     default <A> Expr<T> set(Ref.Of2<T, A, ? extends T> call, Expr<? extends A> a) {
         return set(call, List.of(a));
+    }
+
+    /**
+     * {@link #set(Ref.Of2, Expr) set(call, a)} when {@code a} holds an argument, this expression as it is when empty:
+     * one call's argument carried to another, {@code way.set(Way::pick, setup.arg(Setup::fromPick))}.
+     */
+    default <A> Expr<T> set(Ref.Of2<T, A, ? extends T> call, Optional<? extends Expr<? extends A>> a) {
+        return a.isPresent() ? set(call, a.get()) : this;
     }
 
     /** {@link #set(Ref, List)}, two arguments. */

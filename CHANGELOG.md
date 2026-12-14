@@ -17,6 +17,17 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+### Added
+
+- `PluginValues.member(set, named)`: the constant of an open set an expression names, `from(HOME.market)`'s argument
+  read as `Member.of("HOME", "market")`, found by the host's own reading of the bot, never by its label or its value.
+  What an editor reads a reference by without evaluating it (2026-12-14, plan `2026-12-14-tools-read-expr-parts.md`
+  phase 1). A `default`, empty on a host with no project.
+- `Expr.arg(Ref)`: the first argument of a call or of a factory held in a typed constant, `way.arg(WAY_OF)`, without
+  `args(…).stream().findFirst()`; and `Expr.set(call, Optional)`, which sets the argument when one is given and keeps
+  the expression otherwise, so one call's argument carries to another in one line:
+  `way.set(Way::pick, setup.arg(Setup::fromPick))`. Both `default`.
+
 ### Fixed
 
 - An `Expr` step named on a supertype is the subtype's step when the subtype overrides it answering itself
