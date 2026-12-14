@@ -4,6 +4,7 @@
 package com.botmaker.plugin.api.value;
 
 import java.lang.reflect.Executable;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -91,6 +92,36 @@ public interface Expr<T> {
      * for any other expression.
      */
     List<Expr<?>> elements();
+
+    /**
+     * Every part of this expression that is a {@code kind}, in the order written: this expression itself when it is
+     * one, else each argument of each call, each element and a supplier's body, looked through the same way. A part
+     * that is one is not looked into. What an editor asks of a value it cannot evaluate, a field holding a method
+     * reference: {@code all(ImageTemplate.class)} of {@code TextField.of(Pictures.SEARCH).typesParameter(Login::email)}
+     * is {@code Pictures.SEARCH}, which has a value of its own. A part kept as written is not looked into. Each part
+     * found is given {@linkplain #as as} a {@code kind}. The host's expressions look through calls; this default,
+     * for one that is no host's, looks only through {@link #elements}.
+     */
+    default <A> List<Expr<A>> all(Class<A> kind) {
+        if (is(kind)) return List.of(as(kind));
+        List<Expr<A>> found = new ArrayList<>();
+        for (Expr<?> element : elements()) found.addAll(element.all(kind));
+        return List.copyOf(found);
+    }
+
+    /**
+     * Whether this expression is a {@code kind}, whatever type the place it is written in takes: {@code
+     * TextField.of(…)} read off an {@code Input} field is a {@code TextField}. Told by the calls as written where they
+     * say it, else by the value; false when neither can tell. What {@link #as} takes.
+     */
+    default boolean is(Class<?> kind) {
+        if (kind.isAssignableFrom(type())) return true;
+        try {
+            return kind.isInstance(value());
+        } catch (Unreadable unread) {
+            return false;
+        }
+    }
 
     // ── the base forms, which the host implements ───────────────────────────────────────────────────────
 

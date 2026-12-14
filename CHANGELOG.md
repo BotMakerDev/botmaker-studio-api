@@ -27,6 +27,11 @@ is allowed to make. Additions arrive as `default` methods.
   `args(…).stream().findFirst()`; and `Expr.set(call, Optional)`, which sets the argument when one is given and keeps
   the expression otherwise, so one call's argument carries to another in one line:
   `way.set(Way::pick, setup.arg(Setup::fromPick))`. Both `default`.
+- `Expr.all(Class)`: every part of an expression that is a kind, in the order written, so an editor finds the
+  pictures of `TextField.of(Pictures.SEARCH).typesParameter(Login::email)`, which has no value of its own because of
+  its method reference; and `Expr.is(Class)`, whether an expression is a kind whatever type its place takes
+  (`TextField.of(…)` read off an `Input` field), what `as` checks. Both `default` (2026-12-14, plan
+  `2026-12-14-tools-read-expr-parts.md` phase 2).
 
 ### Fixed
 
