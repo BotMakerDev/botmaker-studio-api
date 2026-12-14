@@ -15,7 +15,7 @@ be read against it:** a plugin's compiled `.class` files cannot be rewritten by 
 that an already-built plugin cannot survive is a **major** change, and one that only a Studio major release
 is allowed to make. Additions arrive as `default` methods.
 
-## [Unreleased]
+## [0.23.0] — 2026-12-14
 
 - **`Expr.has` and `args` read a step before a `then`** (2026-12-14, javadoc only): a step on a type the chain passed
   through is read, `has(HAS)` of `Need.when(fact).has(a, b)`; no signature changed.
@@ -134,6 +134,7 @@ is allowed to make. Additions arrive as `default` methods.
   together, value by value. `starts(Holder.class)` (`StartHolder`, `run.RunStart`): what a run about to start is, given
   what it was dealt, its scope and the locks it holds its whole life. `run.RunLocks`: a lock a run takes while it
   goes, refused while it is full, freed at the run's end.
+- Built against botmaker-bot-api 0.2.0 (was 0.1.0).
 
 ### Changed
 
