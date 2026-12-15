@@ -15,6 +15,14 @@ be read against it:** a plugin's compiled `.class` files cannot be rewritten by 
 that an already-built plugin cannot survive is a **major** change, and one that only a Studio major release
 is allowed to make. Additions arrive as `default` methods.
 
+## [Unreleased]
+
+- **A plugin sees every live run of the open bot and watches any one** (2026-12-15, plan
+  `2026-12-15-explore-live-runs.md`): `Runs.going()` lists them oldest first as `ViewedRun`s, `Runs.onGoing` says when
+  the list changed, and `Runs.watch(runId, RunWatcher)` hands one run's telemetry and the host's capture of what it
+  shows (`RunWatcher.frame`, a `BufferedImage`; `unavailable` with why; `ended`) until the handle closes. The host
+  captures a run only while a watch of it is open. All `default`: an already-built plugin is untouched.
+
 ## [0.23.0] — 2026-12-14
 
 - **`Expr.has` and `args` read a step before a `then`** (2026-12-14, javadoc only): a step on a type the chain passed

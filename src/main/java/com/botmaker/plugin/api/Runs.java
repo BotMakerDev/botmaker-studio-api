@@ -6,6 +6,8 @@ package com.botmaker.plugin.api;
 import com.botmaker.plugin.api.run.Pin;
 import com.botmaker.plugin.api.run.RunEntry;
 import com.botmaker.plugin.api.run.RunProperty;
+import com.botmaker.plugin.api.run.RunWatcher;
+import com.botmaker.plugin.api.run.ViewedRun;
 
 import java.util.List;
 import java.util.Map;
@@ -134,6 +136,38 @@ public interface Runs {
      * {@link StudioPlugin#projectClosing()}, and assume nothing about the thread.
      */
     AutoCloseable onTelemetry(Consumer<byte[]> listener);
+
+    /**
+     * The open bot's live runs, oldest first: its own run and every run of several started at once, each as the host
+     * names it ({@link ViewedRun#id()} is what {@link #watch} takes). For a window that shows any run live and lets
+     * its user pick one. Empty when nothing runs, or on a host that runs no bots, which is what this default answers.
+     */
+    default List<ViewedRun> going() {
+        return List.of();
+    }
+
+    /**
+     * Registers {@code changed}, called whenever {@link #going()} changes (a run started or ended), and returns the
+     * way to unregister it. Same two rules as {@link #onStateChanged}: close the handle in
+     * {@link StudioPlugin#projectClosing()}, and assume nothing about the thread. A host that runs no bots never
+     * calls it.
+     */
+    default AutoCloseable onGoing(Runnable changed) {
+        return () -> {
+        };
+    }
+
+    /**
+     * Watches the live run {@code runId} (one of {@link #going()}): its telemetry and the host's capture of what it
+     * shows reach {@code watcher} until the returned handle is closed or the run ends ({@link RunWatcher#ended()}).
+     * The host captures a run only while some watch of it is open, so close the handle as soon as the window stops
+     * showing it. A host with no screen gives telemetry only; a run id that is not going ends the watch at once. A
+     * host that runs no bots never calls the watcher, which is what this default does.
+     */
+    default AutoCloseable watch(String runId, RunWatcher watcher) {
+        return () -> {
+        };
+    }
 
     /** A host that runs no bots: nothing starts, nothing fires, and unregistering does nothing. */
     Runs NONE = new Runs() {
