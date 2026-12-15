@@ -24,6 +24,9 @@ is allowed to make. Additions arrive as `default` methods.
   captures a run only while a watch of it is open. All `default`: an already-built plugin is untouched.
 - **`RunView.telemetry(byte[])`** (2026-12-15, `default`): every view of a run hears the run's telemetry, so a view
   whose target only the run knows (a run of several that picked its own device) learns it from what the run says.
+- **`RunView.paint(Graphics2D, width, height)`** (2026-12-15, `default`): a run recorded with its boxes has each
+  captured picture painted by the run's views before it is written, so the video shows what the plugin's own windows
+  draw over the run. Draws nothing by default.
 
 ## [0.23.0] — 2026-12-14
 

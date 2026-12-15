@@ -5,6 +5,7 @@ package com.botmaker.plugin.api.run;
 
 import com.botmaker.plugin.api.StudioServices;
 
+import java.awt.Graphics2D;
 import java.util.Optional;
 
 /**
@@ -55,6 +56,17 @@ public interface RunView {
      * by default.
      */
     default void telemetry(byte[] frame) {
+    }
+
+    /**
+     * Draws over one picture of this view's run what the run found and did lately, as the plugin's own windows draw it
+     * (2026-12-15): a run recorded with its boxes is each picture the host captured, painted by every view of the run
+     * before it is written. {@code on} draws on a picture {@code width}×{@code height} pixels of the view's target as
+     * the host captured it, which may be smaller than the run's own; what is drawn comes from what {@link #telemetry}
+     * told so far. Called on the recording's thread, so a view keeps what it paints safe to read from there; answer
+     * fast. Draws nothing by default.
+     */
+    default void paint(Graphics2D on, int width, int height) {
     }
 
     /**
