@@ -22,6 +22,8 @@ is allowed to make. Additions arrive as `default` methods.
   the list changed, and `Runs.watch(runId, RunWatcher)` hands one run's telemetry and the host's capture of what it
   shows (`RunWatcher.frame`, a `BufferedImage`; `unavailable` with why; `ended`) until the handle closes. The host
   captures a run only while a watch of it is open. All `default`: an already-built plugin is untouched.
+- **`RunView.telemetry(byte[])`** (2026-12-15, `default`): every view of a run hears the run's telemetry, so a view
+  whose target only the run knows (a run of several that picked its own device) learns it from what the run says.
 
 ## [0.23.0] — 2026-12-14
 

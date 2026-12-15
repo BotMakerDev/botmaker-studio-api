@@ -48,6 +48,16 @@ public interface RunView {
     }
 
     /**
+     * One telemetry frame of this view's run, the same bytes {@link #overlay} reads, given to every view of the run
+     * whatever it draws (2026-12-15): for a view whose target only the run itself knows, a run of several started at
+     * once that picked its own device, so it learns the target from what the run says. A view whose target changed
+     * calls the {@code changed} it was started with. Called on the thread that delivers frames; answer fast. Nothing
+     * by default.
+     */
+    default void telemetry(byte[] frame) {
+    }
+
+    /**
      * The project this view belongs to and what to call when {@link #target()} may have changed (the window opened
      * or closed). Called once, before the first {@link #target()}, from a host thread; a view that needs neither may
      * ignore it.
