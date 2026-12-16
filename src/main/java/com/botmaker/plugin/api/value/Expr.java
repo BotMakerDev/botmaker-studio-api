@@ -152,6 +152,15 @@ public interface Expr<T> {
     }
 
     /**
+     * The one of {@code calls} written last, for calls that undo each other: {@code .marking().absent()} is absent.
+     * Empty when the expression has none of them. The host's expressions read the order written; this default, for one
+     * that is no host's, answers the last of {@code calls} it has.
+     */
+    default Optional<Ref> last(List<? extends Ref> calls) {
+        return calls.stream().filter(this::has).<Ref>map(call -> call).reduce((before, after) -> after);
+    }
+
+    /**
      * This expression with {@code call(args)} added after the calls it has.
      *
      * @throws IllegalArgumentException when {@code call} is not a public method of this type answering it, or an

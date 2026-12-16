@@ -29,6 +29,8 @@ is allowed to make. Additions arrive as `default` methods.
   draw over the run. Draws nothing by default.
 - **`Expr.allArgs(Ref)`** (2026-12-16, `default`): the arguments of every such call, in the order written, for a call a
   bot may write several times (`.over(a).over(b)`), where `args` reads the first alone.
+- **`Expr.last(List<Ref>)`** (2026-12-16, `default`): which of several calls was written last, for calls that undo each
+  other (`.marking().absent()`).
 
 ## [0.23.0] — 2026-12-14
 
