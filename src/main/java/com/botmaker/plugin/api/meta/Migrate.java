@@ -127,8 +127,9 @@ public @interface Migrate {
      * public Run popups(Runnable popups) { … }
      * }</pre>
      *
-     * <p>{@code botmaker plugin validate} warns, and never refuses, on an element deprecated for removal that has
-     * no rule, no body that is one and no such mark. {@link RetentionPolicy#RUNTIME}, unlike a rule: the validator reads it off the
+     * <p>{@code botmaker plugin validate} refuses an element a bot can name deprecated for removal that has no rule, no
+     * body that is one and no such mark, and a release that removes an element its last release did not announce so
+     * (2026-12-16), unless its pom's {@code botmaker.removed} lists it. {@link RetentionPolicy#RUNTIME}, unlike a rule: the validator reads it off the
      * plugin's classes, and the host off the jar the bot moves from, with no sources jar.
      */
     @Documented

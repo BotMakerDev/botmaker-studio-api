@@ -17,6 +17,9 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+- **`botmaker plugin validate` refuses an unannounced removal** (2026-12-16, `Migrate`'s javadoc): an element deprecated
+  for removal with no rule, no body that is one and no `@Migrate.Dropped`, and a release that removes an element its
+  last release did not announce so, unless the pom's `botmaker.removed` lists it. It warned before.
 - **A deprecated element whose own body says what replaces it needs no `@Migrate` rule** (2026-12-16): a Studio of
   this release reads `holding(x) { return members(x); }` as the rule. A rule you write for it still wins.
 - **A plugin sees every live run of the open bot and watches any one** (2026-12-15, plan
