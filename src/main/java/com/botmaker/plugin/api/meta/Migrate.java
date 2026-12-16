@@ -20,7 +20,9 @@ import java.lang.annotation.Target;
  * together. The host reads the sources jar of the version the bot moves <em>from</em>, so an upgrade from the
  * release carrying the rule still finds it; a bot that moves from an earlier version straight past that release
  * gets no rule from the plugin, only the host's default repair. An element nothing replaces is marked
- * {@link Dropped} instead of given a rule.
+ * {@link Dropped} instead of given a rule. An element whose own body already says what replaces it needs neither
+ * (2026-12-16): {@code holding(x) { return members(x); }}, one {@code return} or statement naming only public members
+ * a bot may call, is read as its rule, and a rule written for it wins.
  *
  * <p><b>In a bot</b>, a rule the author writes wins over a plugin's for the same element; two plugin rules for one
  * element are both refused.
@@ -126,7 +128,7 @@ public @interface Migrate {
      * }</pre>
      *
      * <p>{@code botmaker plugin validate} warns, and never refuses, on an element deprecated for removal that has
-     * neither a rule nor this mark. {@link RetentionPolicy#RUNTIME}, unlike a rule: the validator reads it off the
+     * no rule, no body that is one and no such mark. {@link RetentionPolicy#RUNTIME}, unlike a rule: the validator reads it off the
      * plugin's classes, and the host off the jar the bot moves from, with no sources jar.
      */
     @Documented

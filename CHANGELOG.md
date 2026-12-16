@@ -17,6 +17,8 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+- **A deprecated element whose own body says what replaces it needs no `@Migrate` rule** (2026-12-16): a Studio of
+  this release reads `holding(x) { return members(x); }` as the rule. A rule you write for it still wins.
 - **A plugin sees every live run of the open bot and watches any one** (2026-12-15, plan
   `2026-12-15-explore-live-runs.md`): `Runs.going()` lists them oldest first as `ViewedRun`s, `Runs.onGoing` says when
   the list changed, and `Runs.watch(runId, RunWatcher)` hands one run's telemetry and the host's capture of what it
