@@ -98,7 +98,7 @@ public interface Expr<T> {
      * one, else each argument of each call, each element and a supplier's body, looked through the same way. A part
      * that is one is not looked into. What an editor asks of a value it cannot evaluate, a field holding a method
      * reference: {@code all(ImageTemplate.class)} of {@code TextField.of(Pictures.SEARCH).typesParameter(Login::email)}
-     * is {@code Pictures.SEARCH}, which has a value of its own. A part kept as written is not looked into. Each part
+     * is {@code Pictures.SEARCH}, which has a value of its own. A part kept as written is not looked into, but for what a {@code () -> body} answers. Each part
      * found is given {@linkplain #as as} a {@code kind}. The host's expressions look through calls; this default,
      * for one that is no host's, looks only through {@link #elements}.
      */
@@ -141,6 +141,15 @@ public interface Expr<T> {
      * needs to build it by another.
      */
     List<Expr<?>> args(Ref call);
+
+    /**
+     * The arguments of every such call, the calls in the order written, where {@link #args(Ref)} reads the first
+     * alone: for a call a bot may write several times, each adding to the last, {@code .over(a).over(b)}. Empty when
+     * absent. The host's expressions read every call; this default, for one that is no host's, reads the first.
+     */
+    default List<Expr<?>> allArgs(Ref call) {
+        return args(call);
+    }
 
     /**
      * This expression with {@code call(args)} added after the calls it has.

@@ -27,6 +27,8 @@ is allowed to make. Additions arrive as `default` methods.
 - **`RunView.paint(Graphics2D, width, height)`** (2026-12-15, `default`): a run recorded with its boxes has each
   captured picture painted by the run's views before it is written, so the video shows what the plugin's own windows
   draw over the run. Draws nothing by default.
+- **`Expr.allArgs(Ref)`** (2026-12-16, `default`): the arguments of every such call, in the order written, for a call a
+  bot may write several times (`.over(a).over(b)`), where `args` reads the first alone.
 
 ## [0.23.0] — 2026-12-14
 
