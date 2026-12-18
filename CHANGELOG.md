@@ -17,6 +17,12 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+- **Breaking: `value.Held` and `builtFrom` are gone** (2026-12-17). Give a plain accessor for every part of a call
+  (`writtenAs(Goal::of, Goal.Of::check)`): a method reference the bot wrote now reaches the factory as a stand-in of the
+  parameter's type, which equals another of the same text and throws when called, and is written back as it was. A
+  factory that asks such a part while it is made names the plugin's own method that does not:
+  `.builtBy((Ref.Of2<…>) MyTypes::atLeast)`, which takes the factory's parts and may be private. `builtAs` and `when`
+  stay.
 - **`botmaker plugin validate` refuses an unannounced removal** (2026-12-16, `Migrate`'s javadoc): an element deprecated
   for removal with no rule, no body that is one and no `@Migrate.Dropped`, and a release that removes an element its
   last release did not announce so, unless the pom's `botmaker.removed` lists it. It warned before.

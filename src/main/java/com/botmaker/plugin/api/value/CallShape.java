@@ -16,10 +16,7 @@ import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
-import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -29,13 +26,10 @@ import java.util.function.Supplier;
  * a value equal to one is written as — and the derivations that let a declaration state only the factory and the
  * parts. Immutable; every {@code with} answers a copy. A plugin type's links are not declared: a window edits the
  * calls the bot wrote as an {@link Expr} (spec {@code 2026-12-13-plugin-expressions-design.md}).
- *
- * <p>{@code held} has one entry per accessor, the {@link Held} part standing there or {@code null} for a plain
- * accessor.
  */
 record CallShape<T>(Class<T> type, Executable factory, List<Class<?>> parts,
                     Function<T, List<Object>> components, Function<List<Object>, T> build, List<Field> constants,
-                    Predicate<? super T> writes, List<Held<?, ?>> held) {
+                    Predicate<? super T> writes) {
 
     /** A call to {@code factory}, taken apart by {@code accessors} in its part order and built back by invoking it. */
     static <T> CallShape<T> of(Class<T> type, Ref factory, boolean spreadLast, List<Function<? super T, ?>> accessors) {
@@ -53,15 +47,8 @@ record CallShape<T>(Class<T> type, Executable factory, List<Class<?>> parts,
             throw new IllegalArgumentException(name(factory) + " is not varargs, so its last part is not spread");
         }
         checkResult(type, factory);
-        List<Held<?, ?>> held = new ArrayList<>(accessors.size());
-        for (Function<? super T, ?> accessor : accessors) held.add(Held.at(accessor));
-        if (factory.isVarArgs() && held.stream().anyMatch(Objects::nonNull)) {
-            throw new IllegalArgumentException(name(factory) + " is varargs, so its parts have no fixed places for a"
-                    + " Held part");
-        }
-        return new CallShape<>(type, factory, parts, taking(accessors, spreadLast),
-                handing(accessors, invoking(type, factory)), List.of(), value -> true,
-                Collections.unmodifiableList(held));
+        return new CallShape<>(type, factory, parts, taking(accessors, spreadLast), invoking(type, factory),
+                List.of(), value -> true);
     }
 
     /**
@@ -165,53 +152,31 @@ record CallShape<T>(Class<T> type, Executable factory, List<Class<?>> parts,
 
     /** This shape with the three parts a declaration's steps change; the factory and how it comes apart stay. */
     private CallShape<T> copy(Function<List<Object>, T> build, List<Field> constants, Predicate<? super T> writes) {
-        return new CallShape<>(type, factory, parts, components, build, constants, writes, held);
+        return new CallShape<>(type, factory, parts, components, build, constants, writes);
     }
 
     CallShape<T> withBuild(Function<List<Object>, T> build) {
         return copy(build, constants, writes);
     }
 
-    /**
-     * This shape built by {@code build} from its held parts, each checked first: a part read as anything but its
-     * held kind is not this call. Refused when an accessor is plain, whose part {@code build} could not read.
-     */
-    CallShape<T> withBuiltFrom(Function<Held.Parts, ? extends T> build) {
-        if (build == null) throw new IllegalArgumentException("builtFrom needs a function");
-        if (held.isEmpty() || held.contains(null)) {
-            throw new IllegalArgumentException(name(factory) + " is built from its parts only when each is a Held"
-                    + " part: write held.part() at every place");
+    /** This shape built by invoking {@code reference}'s method, which takes the factory's parts, in its place. */
+    CallShape<T> withBuiltBy(Ref reference) {
+        Executable builder = Ref.resolve(reference);
+        if (builder instanceof Method m && !Modifier.isStatic(m.getModifiers())) {
+            throw new IllegalArgumentException(name(builder) + " is an instance method; builtBy needs a static one"
+                    + " taking what " + name(factory) + " takes");
         }
-        if (new HashSet<>(held).size() != held.size()) {
-            throw new IllegalArgumentException(name(factory) + " names one Held part at two places; declare one per"
-                    + " place, so each is read by its own name");
+        if (builder.isVarArgs() != factory.isVarArgs() || !partsOf(builder).equals(parts)) {
+            throw new IllegalArgumentException(name(builder) + " takes " + partsOf(builder) + ", not " + parts
+                    + " as " + name(factory) + " does");
         }
-        List<Held<?, ?>> at = held;
-        return withBuild(given -> {
-            List<Object> read = each(at, given, (place, part) -> place.read(part));
-            if (read == null) return null;
-            try {
-                T value = build.apply(new Held.Parts(at, read));
-                return type.isInstance(value) ? value : null;
-            } catch (RuntimeException refused) {
-                return null;
-            }
-        });
-    }
-
-    /**
-     * {@code read} of each part at its place, one place per part — or {@code null} for another count, or a part
-     * {@code read} answers {@link #REFUSED} for.
-     */
-    private static <P> List<Object> each(List<P> places, List<Object> given, BiFunction<P, Object, Object> read) {
-        if (given == null || given.size() != places.size()) return null;
-        List<Object> out = new ArrayList<>(given.size());
-        for (int i = 0; i < given.size(); i++) {
-            Object part = read.apply(places.get(i), given.get(i));
-            if (part == REFUSED) return null;
-            out.add(part);
+        checkResult(type, builder);
+        // The plugin's own, so it may be private: only the factory is called from the bot.
+        if (!builder.trySetAccessible()) {
+            throw new IllegalArgumentException(name(builder) + " cannot be called by the host; open its package or"
+                    + " make it public");
         }
-        return Collections.unmodifiableList(out);
+        return withBuild(invoking(type, builder));
     }
 
     /** This shape, a call with no parts, built as {@code made} rather than by calling its factory. */
@@ -219,7 +184,7 @@ record CallShape<T>(Class<T> type, Executable factory, List<Class<?>> parts,
         if (made == null) throw new IllegalArgumentException("builtAs needs a supplier");
         if (!parts.isEmpty()) {
             throw new IllegalArgumentException(name(factory) + " takes " + parts.size() + " parts; builtAs is for a"
-                    + " call with none, builtFrom for one with parts");
+                    + " call with none, builtBy for one with parts");
         }
         return withBuild(given -> given != null && given.isEmpty() ? made.get() : null);
     }
@@ -277,25 +242,11 @@ record CallShape<T>(Class<T> type, Executable factory, List<Class<?>> parts,
         return value -> {
             List<Object> out = new ArrayList<>(fixed.size());
             for (int i = 0; i < fixed.size(); i++) {
-                Object part = Held.taken(fixed.get(i), value);
+                Object part = fixed.get(i).apply(value);
                 if (spreadLast && i == fixed.size() - 1 && part instanceof Collection<?> each) out.addAll(each);
                 else out.add(part);
             }
             return Collections.unmodifiableList(out);
-        };
-    }
-
-    /**
-     * {@code invoke} handed each held part as its factory parameter takes it ({@link Held#part(Function)}); a part
-     * read as anything but its held kind is not this call. {@code invoke} itself when no accessor is held.
-     */
-    private static <T> Function<List<Object>, T> handing(List<Function<? super T, ?>> accessors,
-                                                         Function<List<Object>, T> invoke) {
-        List<Function<? super T, ?>> fixed = List.copyOf(accessors);
-        if (fixed.stream().allMatch(accessor -> Held.at(accessor) == null)) return invoke;
-        return parts -> {
-            List<Object> handed = each(fixed, parts, Held::handed);
-            return handed == null ? null : invoke.apply(handed);
         };
     }
 

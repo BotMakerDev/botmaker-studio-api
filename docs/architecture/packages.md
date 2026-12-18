@@ -20,7 +20,7 @@
   own `@ManagedMarker` annotation are the two that sit on a **bot's** own declarations.
 - `…api.value` — `PluginType<T>` (the class, `fresh()`, optional `freshCall`/`preview`), `EditableType<T>`
   (adds `editor(ValueContext)`, never `null` — a type its owner draws), `ComponentType<T>` (`componentTypes`,
-  `components`, `build`, `factory`, an `Executable`), `Held`, `Wither`, and the steps that declare
+  `components`, `build`, `factory`, an `Executable`), `Wither`, and the steps that declare
   them (`TypeSteps`, `CallSteps`, the package-private `CallShape`, `DeclaredType`, `DeclaredCall`,
   `DeclaredCallType` and their package-private base `CallDeclaration`, `Ref`, `Drawn`).
 - `…api.catalog` — `PaletteCatalog`, `Category`, `FacadeEntry`, `MemberEntry`, `MemberId`, and the

@@ -6,7 +6,6 @@ package com.botmaker.plugin.api.value;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Field;
 import java.util.List;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -41,17 +40,18 @@ abstract sealed class CallDeclaration<T, S extends CallDeclaration<T, S>> implem
     }
 
     /**
-     * This call, built from the parts the host read rather than by invoking its factory — for a factory nothing
-     * the host holds can be handed to, such as one taking a class literal, which the host holds as the plugin's
-     * value of that enum. Every place of the call is a {@link Held} part ({@code held.part()}); the host checks
-     * each part it read against its kind first, so {@code build} reads them typed:
-     * {@code .builtFrom(parts -> step(parts.get(ACTIVITY), parts.get(BODY)))}. Answer {@code null} for parts this
-     * call does not build.
+     * This call, built by {@code builder} rather than by invoking its factory — for a factory that asks of a part
+     * what only a run can answer, such as the parameter a method reference names: the host holds a reference the bot
+     * wrote as a stand-in, which knows its text and nothing more. {@code builder} is a static method or a
+     * constructor of the plugin's own, private if it likes, taking the same parts as the factory:
+     * {@code .builtBy((Ref.Of2<Fact, Object, Check>) Checks::atLeast)}. A {@code null} or a throw is "not this
+     * call", and the source stays as written. The bot's Java still calls the factory.
      *
-     * @throws IllegalArgumentException when a place of the call is a plain accessor
+     * @throws IllegalArgumentException when {@code builder} is a lambda or an instance method, or takes other parts
+     *                                  than the factory
      */
-    public S builtFrom(Function<Held.Parts, ? extends T> build) {
-        return next(shape.withBuiltFrom(build));
+    public S builtBy(Ref builder) {
+        return next(shape.withBuiltBy(builder));
     }
 
     /**

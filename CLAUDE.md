@@ -67,9 +67,9 @@ no back door. If the SDK needs something this module does not expose, the contra
 - **The catalog degrades, never throws** (`catalog.md`). **No Jackson here.**
 - **A plugin is one jar, named by its pom** (2026-10-27): the `botmaker.plugin` property names its
   `DeclaredPlugin` subclass, the coordinate is its id. `StudioPlugin` is sealed to `DeclaredPlugin`.
-- **japicmp fails on any incompatible change, with no ignore list**; the baseline is `v0.23.0`, the last
-  release (pinned ahead to it on 2026-11-30 for `PluginPool.parameter()` answering an `Optional`); `main` only adds
-  since, so the next release is `--studio-api 0.24.0` (`japicmp.md`).
+- **japicmp fails on any incompatible change, with no ignore list**; the baseline is `v0.24.0`,
+  pinned ahead of its tag on 2026-12-17 (`value.Held` and `builtFrom` went for `builtBy`), so the next release is
+  `--studio-api 0.24.0` (`japicmp.md`).
 
 ## Style
 
