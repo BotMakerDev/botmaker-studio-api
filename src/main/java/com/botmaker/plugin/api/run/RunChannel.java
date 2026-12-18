@@ -4,6 +4,7 @@
 package com.botmaker.plugin.api.run;
 
 import com.botmaker.plugin.api.ask.Answer;
+import com.botmaker.plugin.api.ask.AskWindow;
 import com.botmaker.plugin.api.ask.Question;
 import com.botmaker.plugin.api.PluginDeclaration;
 import com.botmaker.plugin.api.Runs;
@@ -115,6 +116,18 @@ public interface RunChannel {
      */
     default Optional<Answer> ask(RunStatus card, Question question) {
         return Optional.empty();
+    }
+
+    /**
+     * Asks {@code question} as {@link #ask(RunStatus, Question)} does, and shows it in {@code window} on this PC too
+     * (2026-12-18): the first answer wins, from the window or from anywhere the host asks, and the host closes the
+     * window and drops the question everywhere else. The default ignores the window, for a host built before it.
+     *
+     * @return the answer, or empty when this host cannot ask
+     * @throws CancellationException when the person cancelled, here or elsewhere, or the run stopped while asking
+     */
+    default Optional<Answer> ask(RunStatus card, Question question, AskWindow window) {
+        return ask(card, question);
     }
 
     /**

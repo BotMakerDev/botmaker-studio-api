@@ -114,6 +114,15 @@ public final class Question {
         return start;
     }
 
+    /**
+     * A {@link #plain()} value's first value as a person types it ({@code abc} for {@code "abc"}), what a field shows
+     * before they type; empty when there is none, or the value is not plain.
+     */
+    public Optional<String> startTyped() {
+        if (!plain()) return Optional.empty();
+        return start.flatMap(java -> Plain.read(type, java)).map(String::valueOf);
+    }
+
     /** Whether a value's type is one a line of text answers: text, a number, yes or no. */
     public boolean plain() {
         return kind == Kind.VALUE && Plain.is(type);

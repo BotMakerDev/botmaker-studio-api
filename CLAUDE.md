@@ -44,7 +44,7 @@ run-time half reads and writes its own values of this PC, served by the run's ag
 the `-Dbotmaker.run.arguments` property the host sets (Base64-URL JSON, read by the package's own `RunJson`).
 And `ask.Ask` (2026-12-18, the user's call: asking the bot's user is the contract's, which plugins extend): a bot asks
 a value of any type, one choice or several in order, through the run's `AskDoor` (`ServiceLoader`; the SDK's
-`RunAskDoor`), else the console; a non-plain type is read by bot-api's `ValueSpeller`.
+`WindowAskDoor`, which shows the plugin's own `AskWindow` beside the host's ask), else the console; a non-plain type is read by bot-api's `ValueSpeller`.
 The build-time weaver (`value.weave`, 2026-12-11) is gone (2026-12-14, plan `2026-12-13-plugin-expressions.md` phase
 9): a plugin edits a value as the bot wrote it, a `value.Expr`, and nothing records calls.
 

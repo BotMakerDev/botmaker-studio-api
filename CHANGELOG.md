@@ -27,6 +27,10 @@ is allowed to make. Additions arrive as `default` methods.
 - **A plugin's run asks with a `Question`** (2026-12-18): `RunChannel.ask(Question)` and
   `ask(RunStatus card, Question)` answer a bot-api `Answer`, a value's Java or the positions picked. The
   `AskKind` asks and `AskKind` itself are deprecated for removal; the host still answers them this release.
+- **A plugin's run shows its question in a window of its own** (2026-12-18): implement `ask.AskWindow` (`show`,
+  `close`) and pass it to `RunChannel.ask(card, question, window)`; the host asks everywhere else too, takes the first
+  answer and closes the window. A host built before it ignores the window. `Question.startTyped()` gives a plain
+  value's start as a person types it. The toolkit's `Asks.window` is one.
 - **Breaking: `value.Held` and `builtFrom` are gone** (2026-12-17). Give a plain accessor for every part of a call
   (`writtenAs(Goal::of, Goal.Of::check)`): a method reference the bot wrote now reaches the factory as a stand-in of the
   parameter's type, which equals another of the same text and throws when called, and is written back as it was. A
