@@ -3,6 +3,8 @@
 
 package com.botmaker.plugin.api.run;
 
+import com.botmaker.plugin.api.ask.Answer;
+import com.botmaker.plugin.api.ask.Question;
 import com.botmaker.plugin.api.PluginDeclaration;
 import com.botmaker.plugin.api.Runs;
 import com.botmaker.plugin.api.TraceLine;
@@ -92,12 +94,39 @@ public interface RunChannel {
     }
 
     /**
+     * Asks the person running the bot {@code question} and waits for the answer (2026-12-18, spec
+     * {@code 2026-12-12-ask-once-choices-design.md}): a value of any type, one choice or several in order, of which
+     * only labels, positions and spelled values cross. The host answers wherever the person is: a window on this PC,
+     * Studio, a tool, the phone. The default asks with no card, through {@link #ask(RunStatus, Question)}.
+     *
+     * @return the answer, or empty when this host cannot ask ({@code ask.Ask} then asks on the console)
+     * @throws CancellationException when the person cancelled, or the run stopped while asking
+     */
+    default Optional<Answer> ask(Question question) {
+        return ask(RunStatus.none(), question);
+    }
+
+    /**
+     * Asks {@code question}, showing the run's card ({@link RunStatus}: pictures of what to answer about), and waits
+     * for the answer. The default cannot ask, for a host built before these questions.
+     *
+     * @return the answer, or empty when this host cannot ask
+     * @throws CancellationException when the person cancelled, or the run stopped while asking
+     */
+    default Optional<Answer> ask(RunStatus card, Question question) {
+        return Optional.empty();
+    }
+
+    /**
      * Asks the person running the bot and waits for the answer, as the host asks (a dialog).
      *
      * @return the raw answer, or empty when this host cannot ask (no host: the plugin asks on its own, such as on
      *         the console)
      * @throws CancellationException when the person cancelled, or the run stopped while asking
+     * @deprecated since 2026-12-18 for {@link #ask(Question)}, which asks a value of any type and ordered choices;
+     *             a host still answers it
      */
+    @Deprecated(forRemoval = true)
     default Optional<String> ask(AskKind kind, String prompt, List<String> choices) {
         return Optional.empty();
     }
@@ -110,7 +139,9 @@ public interface RunChannel {
      *
      * @return the raw answer, or empty when this host cannot ask
      * @throws CancellationException when the person cancelled, or the run stopped while asking
+     * @deprecated since 2026-12-18 for {@link #ask(RunStatus, Question)}; a host still answers it
      */
+    @Deprecated(forRemoval = true)
     default Optional<String> ask(RunStatus card, AskKind kind, List<String> choices) {
         return ask(kind, card == null ? "" : card.headline(), choices);
     }

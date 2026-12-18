@@ -8,7 +8,11 @@ import java.util.Locale;
 /**
  * What a question {@link RunChannel#ask asked} of the person running the bot takes as its answer, which decides how
  * the host asks it: a text field, a number field, two buttons, a list. A closed set with stable ids, read totally.
+ *
+ * @deprecated since 2026-12-18 for {@code ask.Question.Kind}, asked by {@link RunChannel#ask(
+ *             com.botmaker.plugin.api.ask.Question)}; a host still answers these kinds
  */
+@Deprecated(forRemoval = true)
 public enum AskKind {
     /** Any line of text. */
     TEXT("text", "Text"),

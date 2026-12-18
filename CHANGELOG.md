@@ -17,6 +17,16 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+- **Asking the person running the bot is the contract's** (2026-12-18, spec `2026-12-12-ask-once-choices-design.md`,
+  the user's call, so a plugin extends it): `ask.Ask.value(prompt, type[, start])` asks a value of any type,
+  `Ask.one(prompt, choices[, label])` one of a list and `Ask.ordered(…)` several in the order picked, each answered as
+  the object itself. A choice is shown by its `Labelled.label()`, an enum constant's name in words, else
+  `String.valueOf`. The run's host asks through an `AskDoor` found by `ServiceLoader`; with none, the console asks
+  (choices by number from 1 or by label, `2,1` for an order), and the end of its input cancels. A `String`, a whole
+  or fractional number or a yes/no is typed as a line; any other type is read by the run's `ValueSpeller`.
+- **A plugin's run asks with a `Question`** (2026-12-18): `RunChannel.ask(Question)` and
+  `ask(RunStatus card, Question)` answer a bot-api `Answer`, a value's Java or the positions picked. The
+  `AskKind` asks and `AskKind` itself are deprecated for removal; the host still answers them this release.
 - **Breaking: `value.Held` and `builtFrom` are gone** (2026-12-17). Give a plain accessor for every part of a call
   (`writtenAs(Goal::of, Goal.Of::check)`): a method reference the bot wrote now reaches the factory as a stand-in of the
   parameter's type, which equals another of the same text and throws when called, and is written back as it was. A
