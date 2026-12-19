@@ -3,7 +3,7 @@
 
 package com.botmaker.plugin.api.value;
 
-import com.botmaker.plugin.api.palette.Fills;
+import com.botmaker.plugin.api.palette.PaletteSteps;
 
 import java.lang.reflect.Modifier;
 import java.util.function.Supplier;
@@ -29,8 +29,8 @@ import java.util.function.Supplier;
  * class that is no enum, a literal of a class the host has no literal for, a lambda where a method reference
  * belongs — so a mistake fails the plugin's own class initialisation, never a bot's file.
  *
- * <p>A value the bot fills in and nobody edits — the last match — is not declared here: its method carries
- * {@link Fills}, and the host declares the type.
+ * <p>A value the bot fills in and nobody edits — the last match — is not declared here: the palette names its method
+ * ({@link PaletteSteps#fills}), and the host declares the type.
  */
 public final class TypeSteps {
 

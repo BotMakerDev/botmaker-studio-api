@@ -17,6 +17,16 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+- **The palette is steps only; its annotations are gone** (2026-12-19, plan `2026-12-19-plugin-engine.md` phase 4).
+  `@Palette`, `@Hidden`, `@PaletteDefault`, `@PaletteLabel`, `@Fills`, `@ReadsScreen`, `@Untraced`, `@EntryPoint`,
+  `CatalogHolder`, `PluginDeclaration.catalog(Class)` and `PaletteCatalog.of(Class...)` are removed: a plugin names
+  a `PaletteHolder` with `.palette(Holder.class)`, and a host reads `StudioPlugin.catalog()`, built from it.
+  `PaletteSteps.untraced(Ref...)` marks calls a run's trace leaves out, and `readsScreen()`/`untraced()` list the
+  marked members for a host that traces. **Breaks** every plugin that annotated a class or named a `catalog`
+  holder: move each annotation to its step (`@Palette` → `offer`, `@Hidden` → `hidden`, `@PaletteDefault` →
+  `byDefault`, `@PaletteLabel` → `label`, `@Fills` → `fills`, `@ReadsScreen` → `readsScreen`, `@Untraced` →
+  `untraced`, `@EntryPoint` → `entryPoint`); the library it offers then needs no contract. Rides the v0.24.0
+  baseline.
 - **A plugin declares its palette by steps** (2026-12-19, plan `2026-12-19-plugin-engine.md` phase 3):
   `PluginDeclaration.palette(Holder.class)`, a `PaletteHolder` giving `palette.PaletteSteps`: `offer(Class, Category
   [, icon, label])`, `hidden`, `byDefault`, `label`, `fills`, `readsScreen` and `entryPoint`, members named by method

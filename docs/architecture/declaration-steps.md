@@ -10,7 +10,7 @@ maintainer's call, over a toolkit builder: a plugin needs no toolkit to declare 
   whose one method says what it gives — `TypeHolder.types()` (and the default `components()` for parts),
   `ValueHolder.values()`, `EditorHolder.editors()`, `ToolbarHolder.toolbar()`, `RunOverlayHolder.runOverlay()`,
   `AssistantHolder.tools()`, and for the two single surfaces `OverlayHolder.overlay()` and
-  `CatalogHolder.catalog()`, each refusing a second holder at the step. So `.toolbar(MyTypes.class)` does not
+  `PaletteHolder.palette()`, each refusing a second holder at the step. So `.toolbar(MyTypes.class)` does not
   compile, and the interface tells the author what to write; the method names differ so one class may give
   several. A holder is a concrete class with a constructor taking no arguments (package-private is fine);
   several holders of one list give their values in the order named, a value given twice once. The host builds

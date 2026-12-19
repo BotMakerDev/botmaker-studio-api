@@ -48,7 +48,7 @@ final class SourceOrder {
      *
      * <p>Names rather than descriptors, because the palette's unit of curation is the name: overloads of one
      * name are one entry, and their internal order is decided by
-     * {@link com.botmaker.plugin.api.palette.PaletteDefault} and parameter count, not by the source.
+     * {@link com.botmaker.plugin.api.palette.PaletteSteps#byDefault} and parameter count, not by the source.
      *
      * @return the names, or an empty list if the class file cannot be found or read
      */

@@ -3,7 +3,6 @@
 
 package com.botmaker.plugin.api.value;
 
-import com.botmaker.plugin.api.palette.Fills;
 import com.botmaker.plugin.api.slot.ValueContext;
 import javafx.scene.Node;
 
@@ -89,7 +88,8 @@ public interface PluginType<T> {
      *
      * <p>Answering this is what makes a type <em>declarable</em> without making it editable: a fresh value
      * that must be a call, which {@link #fresh()} cannot say. A plugin does not answer it through the steps: it
-     * marks the method {@link Fills}, and the type the host declares for it answers this.
+     * names the method in its palette's {@link com.botmaker.plugin.api.palette.PaletteSteps#fills} step, and the
+     * type the host declares for it answers this.
      */
     default java.lang.reflect.Method freshCall() {
         return null;

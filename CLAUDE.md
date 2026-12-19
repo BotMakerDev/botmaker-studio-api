@@ -21,7 +21,7 @@ on 2026-10-05).
 | `StudioPlugin.declare()`, the `…Holder` interfaces, the lifecycle steps, `PluginType`, `ComponentType`, `ManagedValue`, `SlotEditor`, `ToolbarItem` steps, `Ref` | `declaration-steps.md` |
 | `Ref.member`, the SDK's activity-body text | `two-strings.md` |
 | a new value a plugin constructs | `no-public-constructor.md` |
-| which package a type goes in, `StyleClasses`, the palette annotations, `@Migrate`, `@Refactor` | `packages.md` |
+| which package a type goes in, `StyleClasses`, the palette steps, `@Migrate`, `@Refactor` | `packages.md` |
 | `StudioServices`, `Runs`, `log()`, `onProjectOpened`/`onProjectClosing`, `pluginValues()` | `studio-services.md` |
 | `PluginType`/`EditableType`/`ComponentType` semantics | `value-vocabulary.md` |
 | `PaletteCatalog`, `SourceOrder`, `MemberId` | `catalog.md` |

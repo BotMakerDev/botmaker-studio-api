@@ -64,8 +64,8 @@ import java.util.function.Function;
  * }</pre>
  *
  * <p>It names no id and no name: the plugin's pom carries both ({@link StudioPlugin}). Each surface is optional,
- * so a reader sees the whole plugin in one place. A surface left out contributes nothing. The palette is left out
- * by nearly every plugin: the host finds the {@code @Palette} classes in its jar.
+ * so a reader sees the whole plugin in one place. A surface left out contributes nothing: a plugin with no
+ * {@link #palette} step offers no block.
  *
  * <p><b>Every surface is named by the classes that give it, and that is the one way to declare one.</b> Each step
  * takes its own kind of holder ({@link TypeHolder}, {@link ToolbarHolder}, …), whose one method says what the
@@ -100,7 +100,6 @@ public final class PluginDeclaration {
     private List<Class<? extends ReopenHolder>> reopenHolders = List.of();
     private List<Class<? extends StatusViewHolder>> statusViewHolders = List.of();
     private Class<? extends OverlayHolder> overlayHolder;
-    private Class<? extends CatalogHolder> catalogHolder;
     private Class<? extends PaletteHolder> paletteHolder;
     private String guide = "";
     private Method trial;
@@ -135,7 +134,6 @@ public final class PluginDeclaration {
         copy.reopenHolders = reopenHolders;
         copy.statusViewHolders = statusViewHolders;
         copy.overlayHolder = overlayHolder;
-        copy.catalogHolder = catalogHolder;
         copy.paletteHolder = paletteHolder;
         copy.guide = guide;
         copy.trial = trial;
@@ -328,32 +326,16 @@ public final class PluginDeclaration {
     }
 
     /**
-     * The class giving a palette built by hand, overriding the one the host discovers — rarely wanted; see
-     * {@link StudioPlugin#catalog()}.
-     *
-     * @throws IllegalArgumentException when {@code holder} is {@code null}, abstract or an inner class
-     * @throws IllegalStateException    when a catalog holder was already declared: a plugin has one palette
-     */
-    public PluginDeclaration catalog(Class<? extends CatalogHolder> holder) {
-        Class<? extends CatalogHolder> named = holders("catalog", "MyCatalog", holder).getFirst();
-        once("catalog", catalogHolder);
-        once("palette", paletteHolder);
-        return with(copy -> copy.catalogHolder = named);
-    }
-
-    /**
      * The class giving this plugin's palette by steps — {@link StudioPlugin#palette()}: the library classes the
      * insert menus offer and what is said about their members, so the library names no type of this contract.
      * The host catalogues it as {@link PaletteCatalog#of(PaletteSteps)} says.
      *
      * @throws IllegalArgumentException when {@code holder} is {@code null}, abstract or an inner class
-     * @throws IllegalStateException    when a palette or catalog holder was already declared: a plugin has one
-     *                                  palette
+     * @throws IllegalStateException    when a palette holder was already declared: a plugin has one palette
      */
     public PluginDeclaration palette(Class<? extends PaletteHolder> holder) {
         Class<? extends PaletteHolder> named = holders("palette", "MyPalette", holder).getFirst();
         once("palette", paletteHolder);
-        once("catalog", catalogHolder);
         return with(copy -> copy.paletteHolder = named);
     }
 
@@ -426,17 +408,14 @@ public final class PluginDeclaration {
     }
 
     PaletteCatalog catalog() {
-        if (paletteHolder != null) {
-            // The catalog degrades: a step that throws (a contradiction, or a library class naming one this host
-            // lacks, which resolving a method reference links) is the catalog's one problem, not the host's crash.
-            try {
-                return PaletteCatalog.of(palette());
-            } catch (RuntimeException | LinkageError e) {
-                return new PaletteCatalog(List.of(), List.of(paletteHolder.getName() + " declares no palette: " + e));
-            }
+        if (paletteHolder == null) return PaletteCatalog.empty();
+        // The catalog degrades: a step that throws (a contradiction, or a library class naming one this host
+        // lacks, which resolving a method reference links) is the catalog's one problem, not the host's crash.
+        try {
+            return PaletteCatalog.of(palette());
+        } catch (RuntimeException | LinkageError e) {
+            return new PaletteCatalog(List.of(), List.of(paletteHolder.getName() + " declares no palette: " + e));
         }
-        PaletteCatalog given = catalogHolder == null ? null : built(catalogHolder).catalog();
-        return given == null ? PaletteCatalog.empty() : given;
     }
 
     PaletteSteps palette() {

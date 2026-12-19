@@ -3,11 +3,6 @@
 
 package com.botmaker.plugin.api.catalog;
 
-import com.botmaker.plugin.api.palette.EntryPoint;
-import com.botmaker.plugin.api.palette.Hidden;
-import com.botmaker.plugin.api.palette.Palette;
-import com.botmaker.plugin.api.palette.PaletteDefault;
-import com.botmaker.plugin.api.palette.PaletteLabel;
 import com.botmaker.plugin.api.palette.PaletteSteps;
 
 import java.lang.reflect.Field;
@@ -22,7 +17,6 @@ import java.net.URL;
 import java.security.CodeSource;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
@@ -34,38 +28,25 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The reflective walk behind {@link PaletteCatalog#of(Class[])}: the offered classes read, then every type their
- * members reach in the same jar, each member grouped by name in source order ({@link SourceOrder}). What it cannot
- * read goes into the catalog's problems; nothing here throws.
+ * The reflective walk behind {@link PaletteCatalog#of(PaletteSteps)}: the offered classes read, then every type
+ * their members reach in the same jar, each member grouped by name in source order ({@link SourceOrder}). What it
+ * cannot read goes into the catalog's problems; nothing here throws.
  */
 final class CatalogReader {
 
     private CatalogReader() {
     }
 
-    /** The catalog of {@code facades}, as {@link PaletteCatalog#of(Class[])} documents it. */
-    static PaletteCatalog read(Class<?>... facades) {
-        return read(ANNOTATIONS, Arrays.asList(facades));
-    }
-
     /** The catalog {@code steps} declare, as {@link PaletteCatalog#of(PaletteSteps)} documents it. */
     static PaletteCatalog read(PaletteSteps steps) {
-        return read(new Stepped(steps), steps.offers().stream().<Class<?>>map(PaletteSteps.Offer::owner).toList());
-    }
-
-    private static PaletteCatalog read(Curation curation, List<Class<?>> facades) {
+        Curation curation = new Curation(steps);
         List<String> problems = new ArrayList<>();
         Map<Class<?>, FacadeEntry> entries = new LinkedHashMap<>();
         Map<String, String> categoryLabels = new HashMap<>();
 
-        for (Class<?> type : facades) {
-            Offered offered = type == null ? null : curation.offered(type);
-            if (offered == null) {
-                problems.add((type == null ? "null" : type.getName())
-                        + " was catalogued but carries no @Palette");
-                continue;
-            }
-            if (entries.containsKey(type)) continue;
+        for (PaletteSteps.Offer offer : steps.offers()) {
+            Class<?> type = offer.owner();
+            Offered offered = curation.offered(type);
             Category category = category(type, offered, categoryLabels, problems);
             entries.put(type, new FacadeEntry(type, category, true, offered.icon(), offered.label(),
                     members(type, curation, problems), entryPoints(type, curation)));
@@ -90,7 +71,7 @@ final class CatalogReader {
 
     /**
      * The public, non-array classes {@code type}'s offered surface names: its supertypes, and the parameter,
-     * return and type-argument types of every eligible method whose name is not {@link Hidden}, and the
+     * return and type-argument types of every eligible method whose name is not hidden, and the
      * types of its public fields. The jar test is the caller's.
      */
     private static Set<Class<?>> reach(Class<?> type, Curation curation) {
@@ -172,7 +153,7 @@ final class CatalogReader {
                                      List<String> problems) {
         String id = offered.category();
         if (id.isBlank()) {
-            problems.add(type.getName() + " gives a blank @Palette category");
+            problems.add(type.getName() + " is offered under a blank category");
             id = "other";
         }
         String label = offered.categoryLabel();
@@ -197,7 +178,7 @@ final class CatalogReader {
      * parameter-count order behind it. {@link FacadeEntry#member(String)} is therefore the shape the menu
      * inserts and {@link FacadeEntry#overloads(String)} the submenu, and neither needs a record component to
      * say so — the lead is simply the first entry for its name. The lead is the narrowest shape unless a
-     * {@link PaletteDefault} names another, and a {@link Hidden} on any one overload drops the whole name.
+     * {@link PaletteSteps#byDefault} names another, and {@link PaletteSteps#hidden} drops the whole name.
      *
      * <p><b>Declared, not inherited.</b> A public method a class merely inherits belongs to the supertype
      * that declared it, and that type catalogues itself or is not catalogued at all — otherwise one member
@@ -233,22 +214,10 @@ final class CatalogReader {
         for (String name : SourceOrder.arrange(new LinkedHashSet<>(byName.keySet()),
                 SourceOrder.methodNames(type))) {
             List<Member> overloads = byName.get(name);
-            if (overloads.stream().anyMatch(m -> m.hidden)) {
-                if (overloads.stream().anyMatch(m -> m.label != null)) {
-                    problems.add(type.getName() + "#" + name + " is @Hidden and also @PaletteLabel'd");
-                }
-                continue;
-            }
-            // The lead first, then the rest narrowest-first. An author's @PaletteDefault is the only thing
-            // that can beat parameter count, and it settles a whole family in one line.
-            long leads = overloads.stream().filter(m -> m.lead).count();
-            if (leads > 1) {
-                problems.add(type.getName() + "#" + name + " has " + leads + " @PaletteDefault overloads");
-            }
-            if (overloads.stream().map(m -> m.label).filter(l -> l != null).distinct().count() > 1) {
-                problems.add(type.getName() + "#" + name
-                        + " labels its overloads differently; a label names the whole family");
-            }
+            // A hidden name with a label, two leads, two labels: the steps refused each when declared.
+            if (overloads.stream().anyMatch(m -> m.hidden)) continue;
+            // The lead first, then the rest narrowest-first. An author's byDefault is the only thing that can
+            // beat parameter count, and it settles a whole family in one line.
             overloads.sort(Comparator.comparingInt((Member m) -> m.lead ? 0 : 1)
                     .thenComparingInt(m -> m.id.parameterTypeNames().size())
                     .thenComparing(m -> m.id.descriptor()));
@@ -284,57 +253,11 @@ final class CatalogReader {
     private record Offered(String category, String categoryLabel, String icon, String label) {
     }
 
-    /** What the catalog asks of a palette's declaration: the annotations on the classes, or a plugin's steps. */
-    private interface Curation {
+    /** What the catalog asks of a plugin's {@link PaletteSteps}, per reflected class and method. */
+    private record Curation(PaletteSteps steps) {
 
         /** How {@code type} is offered, or {@code null} when it is not. */
-        Offered offered(Class<?> type);
-
-        boolean hidden(Method method);
-
-        boolean leads(Method method);
-
-        /** The name's menu label, or {@code null}. */
-        String label(Method method);
-
-        boolean entryPoint(Method method);
-    }
-
-    /** The annotations, until every plugin declares its palette by steps. */
-    private static final Curation ANNOTATIONS = new Curation() {
-        @Override
-        public Offered offered(Class<?> type) {
-            Palette palette = type.getAnnotation(Palette.class);
-            return palette == null ? null : new Offered(palette.category(), palette.categoryLabel(),
-                    blankToNull(palette.icon()), blankToNull(palette.label()));
-        }
-
-        @Override
-        public boolean hidden(Method method) {
-            return method.isAnnotationPresent(Hidden.class);
-        }
-
-        @Override
-        public boolean leads(Method method) {
-            return method.isAnnotationPresent(PaletteDefault.class);
-        }
-
-        @Override
-        public String label(Method method) {
-            PaletteLabel label = method.getAnnotation(PaletteLabel.class);
-            return label == null ? null : label.value();
-        }
-
-        @Override
-        public boolean entryPoint(Method method) {
-            return method.isAnnotationPresent(EntryPoint.class);
-        }
-    };
-
-    /** A plugin's {@link PaletteSteps}. */
-    private record Stepped(PaletteSteps steps) implements Curation {
-        @Override
-        public Offered offered(Class<?> type) {
+        Offered offered(Class<?> type) {
             return steps.offers().stream().filter(o -> o.owner().equals(type)).findFirst()
                     // Category.of(id) labels itself by its id: no label given, so another offer's label is kept.
                     .map(o -> new Offered(o.category().id(),
@@ -343,23 +266,20 @@ final class CatalogReader {
                     .orElse(null);
         }
 
-        @Override
-        public boolean hidden(Method method) {
+        boolean hidden(Method method) {
             return steps.hidden(method.getDeclaringClass(), method.getName());
         }
 
-        @Override
-        public boolean leads(Method method) {
+        boolean leads(Method method) {
             return steps.leads(MemberId.of(method));
         }
 
-        @Override
-        public String label(Method method) {
+        /** The name's menu label, or {@code null}. */
+        String label(Method method) {
             return steps.label(method.getDeclaringClass(), method.getName());
         }
 
-        @Override
-        public boolean entryPoint(Method method) {
+        boolean entryPoint(Method method) {
             return steps.entryPoint(method.getDeclaringClass(), method.getName());
         }
     }

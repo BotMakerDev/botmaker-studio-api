@@ -16,40 +16,36 @@ import com.botmaker.plugin.api.value.Ref;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * A palette declared by steps catalogues exactly what the annotations on the same classes did, until every plugin
- * declares its palette so (plugin engine plan, phase 4) and the annotations go.
- */
+/** The steps themselves: what they keep for the host, and what they refuse. */
 class PaletteStepsTest {
 
-    /** What {@link PaletteCatalogTest}'s annotations on Widget, Pointer and Launcher say, as steps. */
+    /** {@link PaletteCatalogTest}'s demo, with Launcher offered and its entry point. */
     static PaletteSteps demo() {
-        return PaletteSteps.of()
-                .offer(Widget.class, Category.of("demo", "Demo"), "🧪", "")
-                .offer(Pointer.class, Category.of("demo"))
+        return PaletteCatalogTest.demoSteps()
                 .offer(Launcher.class, Category.of("demo", "Demo"))
-                .byDefault((Ref.Void2<Integer, Integer>) Widget::click)
-                .hidden((Ref.Void0) Widget::reset, "plumbing")
-                .label((Ref.Void1<String[]>) Widget::findAny, "Find any of…")
-                .hidden((Ref.Void1<Secret>) Pointer::secret, "plumbing")
                 .entryPoint((Ref.Void1<String>) Launcher::start);
     }
 
     @Test
-    void aDeclaredPaletteGivesTheAnnotatedCatalog() {
-        PaletteCatalog annotated = PaletteCatalog.of(Widget.class, Pointer.class, Launcher.class);
-        PaletteCatalog declared = PaletteCatalog.of(demo());
-        assertEquals(List.of(), annotated.problems());
-        assertEquals(List.of(), declared.problems());
-        assertEquals(annotated.facades(), declared.facades());
-        assertTrue(declared.facade(Launcher.class).orElseThrow().entryPoint("start"));
-        assertEquals("Find any of…", declared.facade(Widget.class).orElseThrow().member("findAny").orElseThrow()
-                .displayLabel());
+    void aTracedHostReadsTheScreenAndUntracedMarks() throws Exception {
+        PaletteSteps steps = PaletteSteps.of()
+                .readsScreen((Ref.Void1<Secret>) Pointer::secret)
+                .untraced((Ref.Void0) Widget::zoom, (Ref.Void1<Integer>) Widget::apply);
+        MemberId secret = MemberId.of(Pointer.class.getMethod("secret", Secret.class));
+        MemberId zoom = MemberId.of(Widget.class.getMethod("zoom"));
+        assertEquals(Set.of(secret), steps.readsScreen());
+        assertTrue(steps.readsScreen(secret));
+        assertEquals(2, steps.untraced().size());
+        assertTrue(steps.untraced(zoom));
+        assertFalse(steps.untraced(secret));
+        assertFalse(steps.isEmpty());
     }
 
     @Test
@@ -96,6 +92,8 @@ class PaletteStepsTest {
     void aPluginsPaletteStepIsItsCatalog() {
         StudioPlugin plugin = new DeclaredPlugin(StudioPlugin.declare().palette(Holder.class)) {};
         assertEquals(PaletteCatalog.of(demo()).facades(), plugin.catalog().facades());
+        assertEquals(List.of(), plugin.catalog().problems());
+        assertTrue(plugin.catalog().facade(Launcher.class).orElseThrow().entryPoint("start"));
         assertEquals(3, plugin.palette().offers().size());
         assertTrue(new DeclaredPlugin(StudioPlugin.declare()) {}.palette().isEmpty());
         assertThrows(IllegalStateException.class, () -> StudioPlugin.declare().palette(Holder.class)

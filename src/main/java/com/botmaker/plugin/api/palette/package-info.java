@@ -2,55 +2,35 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 /**
- * Curation written on the thing it curates.
- *
- * <p>A plugin annotates its palette classes, the host finds them in the plugin's jar, and everything else is
- * read off them:
+ * A plugin's palette, declared in the plugin: {@link com.botmaker.plugin.api.palette.PaletteSteps}, given by a
+ * {@link com.botmaker.plugin.api.PaletteHolder} the declaration names
+ * ({@link com.botmaker.plugin.api.PluginDeclaration#palette}).
  *
  * <pre>{@code
- * @Palette(category = "vision", categoryLabel = "Vision", icon = "🔍")
- * public final class ImageFinder {
- *
- *     public static MatchResult find(ImageTemplate t) { … }        // offered
- *
- *     @Hidden("the confidence override belongs in BotSettings")
- *     public static MatchResult find(ImageTemplate t, double c) { … }
- *
- *     @PaletteLabel("Find any of…")
- *     public static MatchResult findAny(ImageTemplate... t) { … }
+ * public final class MyPalette implements PaletteHolder {
+ *     public PaletteSteps palette() {
+ *         return PaletteSteps.of()
+ *                 .offer(ImageFinder.class, Category.of("vision", "Vision"), "🔍", "")
+ *                 .hidden((Ref.Of2<ImageTemplate, Double, MatchResult>) ImageFinder::find, "the confidence override")
+ *                 .label((Ref.Of1<ImageTemplate[], MatchResult>) ImageFinder::findAny, "Find any of…");
+ *     }
  * }
- *
  * }</pre>
  *
- * <p><b>Opt-out, not opt-in, and that is the whole point.</b> Under a hand-written catalog a new public
- * method defaults to <em>absent from the menus</em>, which is a silent outcome — the method exists, compiles
- * and is supported, and nobody notices it was never proposed. Here it is offered the moment it is written,
- * and declining it is a deliberate line of source carrying a reason.
+ * <p><b>The library names no BotMaker type.</b> What the palette says of a library's classes is said here, beside
+ * the plugin's other declarations, so a library is a plain jar any Java program can use, and the plugin is its one
+ * reader. Members are named by method reference, so a rename in the library follows here or fails javac.
  *
- * <h2>Offered is annotated; catalogued is derived</h2>
+ * <p><b>Opt-out, not opt-in.</b> Every public method an offered class declares is offered the moment it is written;
+ * declining one is a deliberate {@code hidden} step carrying a reason.
  *
- * <p>{@link com.botmaker.plugin.api.palette.Palette} means <b>offered</b>: the class has its own entry in the
- * insert menus. Every type of the same jar an offered call takes or returns, transitively, is
- * <b>catalogued</b> with it — recognised as this plugin's, its members listed on a variable of it — with no
- * annotation at all.
+ * <h2>Offered is declared; catalogued is derived</h2>
  *
- * <p>{@link com.botmaker.plugin.api.palette.Fills} is the one mark on a method rather than a class: it says the
- * method's return type is a value the bot fills in, and the host declares that type itself.
+ * <p>An {@code offer} means <b>offered</b>: the class has its own entry in the insert menus. Every type of the same
+ * jar an offered call takes or returns, transitively, is <b>catalogued</b> with it — recognised as this plugin's, its
+ * members listed on a variable of it — with no step at all.
  *
- * <h2>Runtime retention, and why they are all alike now</h2>
- *
- * <p>Every annotation here is {@code RUNTIME}-retained, because the plugin reflects its own classes to
- * build the catalog, rather than an annotation processor generating it at compile time.
- *
- * <p>A processor's one defended property does not need defending. A generated catalog <em>names</em>
- * members, so javac refusing a name that no longer compiles is what keeps it honest — but reflection
- * <em>discovers</em> them, and an annotation cannot be attached to a method that does not exist. A processor
- * also costs something real: a plugin whose pom forgets {@code <annotationProcessorPaths>} silently gets no
- * catalog at all, with nothing to tell its author why.
- *
- * <p>Runtime retention on classes a bot loads is safe. A bot that has this module on its classpath (through
- * a plugin that brings it at {@code compile}) carries them at no cost; one that does not still loads, because
- * the JVM parses annotations lazily and silently omits any whose type cannot be resolved. A bot that never
- * reflects over its own facades never looks.
+ * <p>{@code fills} declares a method's return type as a value the bot fills in, and the host declares that type
+ * itself. {@code readsScreen} and {@code untraced} are read by a host that traces a run's calls.
  */
 package com.botmaker.plugin.api.palette;

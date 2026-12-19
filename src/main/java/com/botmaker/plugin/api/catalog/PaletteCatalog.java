@@ -3,10 +3,6 @@
 
 package com.botmaker.plugin.api.catalog;
 
-import com.botmaker.plugin.api.palette.Hidden;
-import com.botmaker.plugin.api.palette.Palette;
-import com.botmaker.plugin.api.palette.PaletteDefault;
-import com.botmaker.plugin.api.palette.PaletteLabel;
 import com.botmaker.plugin.api.palette.PaletteSteps;
 
 import java.util.ArrayList;
@@ -24,20 +20,16 @@ import java.util.Set;
  *
  * <h2>How one is built</h2>
  *
- * <p>{@link #of(Class[])} catalogues classes annotated {@link Palette}. The host calls it with every such
- * class it finds in a plugin's jar, so a plugin names none of them:
- *
- * <pre>{@code
- * PaletteCatalog.of(Mouse.class, Keyboard.class, ImageFinder.class);
- * }</pre>
+ * <p>{@link #of(PaletteSteps)} catalogues the classes a plugin's palette steps offer; the host calls it with the
+ * steps a plugin declares ({@link com.botmaker.plugin.api.PluginDeclaration#palette}), so the library offered names
+ * no BotMaker type.
  *
  * <p>Everything else is read off those classes. What their offered methods take and return from the same
  * jar — {@code Point}, {@code MatchResult} — is catalogued with them, not offered, and never listed. Every
- * public method a class declares is offered; the
- * exceptions carry {@link Hidden}, the lead overload of a name carries {@link PaletteDefault} when parameter
- * count does not decide it, and a menu name that should not be the member's own carries
- * {@link PaletteLabel}. <b>Classes and members are discovered, never named</b>, so nothing in a catalog can
- * go stale against a rename.
+ * public method a class declares is offered; the exceptions are named {@link PaletteSteps#hidden}, the lead
+ * overload of a name {@link PaletteSteps#byDefault} when parameter count does not decide it, and a menu name that
+ * should not be the member's own {@link PaletteSteps#label}. <b>Members are discovered, and the few named are
+ * named by method reference</b>, so nothing in a catalog can go stale against a rename.
  *
  * <h2>What a catalog does not answer</h2>
  *
@@ -52,7 +44,7 @@ import java.util.Set;
  *
  * <h2>A malformed catalog degrades; it never throws</h2>
  *
- * <p>{@link #of(Class[])} collects what it cannot make sense of into {@link #problems()} and builds
+ * <p>{@link #of(PaletteSteps)} collects what it cannot make sense of into {@link #problems()} and builds
  * everything else, because this runs while a project is opening, and a menu missing an entry is recoverable
  * where a project that will not open is not. A host should log {@code problems()} once; a test should assert it is empty.
  */
@@ -85,32 +77,19 @@ public record PaletteCatalog(List<FacadeEntry> facades, List<String> problems) {
     // ---------------------------------------------------------------- construction
 
     /**
-     * Offers these classes, reading {@link Palette} and the member annotations off each, and catalogues
-     * every type their offered members reach.
+     * Offers the classes {@code steps} offer, reading their hidden names, leads, labels and entry points off the
+     * steps, and catalogues every type their offered members reach.
      *
      * <p><b>Reach</b> is what an offered member takes or returns — parameter, return and public field types,
      * type arguments and array elements included — plus a reached type's own supertypes, followed through each
      * reached type's members in turn. It stops at the jar: only a public type loaded from the same jar or class
      * directory as the class it was reached from is catalogued, so {@code Duration} and {@code List} never
-     * are, and another plugin's type is that plugin's. A {@link Hidden} member reaches nothing. A reached type
+     * are, and another plugin's type is that plugin's. A hidden member reaches nothing. A reached type
      * is filed under the category of the class that reached it first and is not offered.
      *
      * <p>Facades are listed alphabetically by {@link FacadeEntry#displayLabel()}; member order is the order
      * the class file declares its methods in — source order, as javac writes it — with alphabetical order as
      * the fallback when the class file cannot be read.
-     *
-     * <p>A class with no {@code @Palette} is reported in {@link #problems()} and skipped, rather than
-     * silently ignored: passing one is always a mistake, and it is exactly the mistake — a facade that
-     * quietly stops appearing — worth being told about.
-     */
-    public static PaletteCatalog of(Class<?>... facades) {
-        return CatalogReader.read(facades);
-    }
-
-    /**
-     * The catalog a plugin's palette steps declare: {@link #of(Class[])} with every fact read off the steps in
-     * place of the annotations — the offered classes, hidden names, leads, labels and entry points. What the offered
-     * classes reach in their jar is catalogued with them as before. Degrades the same way.
      */
     public static PaletteCatalog of(PaletteSteps steps) {
         return CatalogReader.read(steps);
@@ -142,7 +121,7 @@ public record PaletteCatalog(List<FacadeEntry> facades, List<String> problems) {
         return facades.stream().filter(f -> f.type().equals(type)).findFirst();
     }
 
-    /** The facades the insert menus list, alphabetically — the {@link Palette} classes, not what they reach. */
+    /** The facades the insert menus list, alphabetically — the offered classes, not what they reach. */
     public List<FacadeEntry> offeredFacades() {
         return facades.stream().filter(FacadeEntry::offered).toList();
     }

@@ -16,7 +16,7 @@ import java.util.Objects;
  * differ in it — and it is the spelling every consumer of the catalog has used to tell one overload from
  * another, via {@link #signature()}.
  *
- * <p>A catalog is built by reflecting the classes named in {@link PaletteCatalog#of(Class[])}, so members
+ * <p>A catalog is built by reflecting the classes named in {@link PaletteCatalog#of(com.botmaker.plugin.api.palette.PaletteSteps)}, so members
  * are discovered rather than named and there is nothing for javac to check about them.
  *
  * <p><b>Constructors</b> report {@link #name()} as {@code <init>}; {@link #isConstructor()} says so.

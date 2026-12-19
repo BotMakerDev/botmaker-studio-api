@@ -24,16 +24,15 @@
   them (`TypeSteps`, `CallSteps`, the package-private `CallShape`, `DeclaredType`, `DeclaredCall`,
   `DeclaredCallType` and their package-private base `CallDeclaration`, `Ref`, `Drawn`).
 - `…api.catalog` — `PaletteCatalog`, `Category`, `FacadeEntry`, `MemberEntry`, `MemberId`, and the
-  package-private `CatalogReader` and `SourceOrder`. `PaletteCatalog.of(Class<?>...)` builds it by reflection.
-- `…api.palette` — **`@Palette`**, **`@Hidden`**, `@PaletteLabel`, `@PaletteDefault`, `@EntryPoint`,
-  `@Untraced`, and `@Fills` on a method: the marks a plugin puts on its own classes, `RUNTIME` because the
-  catalog and the host reflect on them.
-  Their elements are plain `String`s on purpose — an annotation element's type must be visible from the module
-  *declaring* the annotation, so a contract annotation can never take a plugin-defined enum constant.
-  `@Palette` = **offered** (its own menu entry); the **catalogue** (the recognition set: imports, "does `Point`
+  package-private `CatalogReader` and `SourceOrder`. `PaletteCatalog.of(PaletteSteps)` builds it by reflection.
+- `…api.palette` — **`PaletteSteps`**, a plugin's palette declared in the plugin (2026-12-19; the annotations
+  `@Palette`, `@Hidden`, `@PaletteLabel`, `@PaletteDefault`, `@EntryPoint`, `@Untraced`, `@Fills` and `@ReadsScreen`
+  were deleted, so a library names no BotMaker type): `offer`, `hidden`, `byDefault`, `label`, `fills`,
+  `readsScreen`, `untraced`, `entryPoint`, members named by method reference.
+  `offer` = **offered** (its own menu entry); the **catalogue** (the recognition set: imports, "does `Point`
   mean this plugin's or `java.awt`'s", a variable's member list) is the offered classes plus every public type
-  of the same jar their non-`@Hidden` members reach, derived by `PaletteCatalog.of`. `@Hidden` is member-only:
-  that member is not offered and reaches nothing. Facades are listed alphabetically by label.
+  of the same jar their non-hidden members reach, derived by `PaletteCatalog.of`. A hidden member is not offered
+  and reaches nothing. Facades are listed alphabetically by label.
 - `…api.meta` — **`@Refactor(value, done)`**, the mark on a function where a refactor wrote a value the user
   never chose; **`@Migrate`** (a bot's rule saying what one element of an old API becomes — a method,
   constructor, field or whole type, named by the rule's own signature — never run) and **`@Migrated`** (a managed

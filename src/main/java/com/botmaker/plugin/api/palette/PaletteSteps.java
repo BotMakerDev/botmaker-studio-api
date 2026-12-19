@@ -20,21 +20,23 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * A plugin's palette, declared in the plugin rather than written on the library it offers: which classes the insert
- * menus list, and what a member's annotation said before — hidden, the lead overload, a menu label, a value the bot
- * fills in, a result read off the screen, an entry point. A {@link com.botmaker.plugin.api.PaletteHolder} gives it:
+ * A plugin's palette, declared in the plugin, so the library it offers names no BotMaker type: which classes the
+ * insert menus list, and what is said of their members — hidden, the lead overload, a menu label, a value the bot
+ * fills in, a result read off the screen, a call left out of the trace, an entry point. A
+ * {@link com.botmaker.plugin.api.PaletteHolder} gives it:
  *
  * <pre>{@code
  * PaletteSteps.of()
  *         .offer(ImageFinder.class, Category.of("vision", "Vision"), "🔍", "")
- *         .hidden(ImageFinder::findWithin, "the confidence override belongs in BotSettings")
- *         .byDefault(Wait::seconds)
- *         .label(Text::findAny, "Find any of…")
+ *         .hidden((Ref.Of2<Picture, Double, Match>) ImageFinder::findWithin, "the confidence belongs in settings")
+ *         .byDefault((Ref.Void1<Double>) Wait::seconds)
+ *         .label((Ref.Of1<String[], TextMatch>) Text::findAny, "Find any of…")
  *         .fills(Vision::lastMatch, "Picture match")
  * }</pre>
  *
- * <p>Members are named by method reference ({@link Ref}), so a rename in the library follows here or fails javac. As
- * with the annotations, the unit of {@link #hidden}, {@link #label} and {@link #entryPoint} is the member
+ * <p>Members are named by method reference ({@link Ref}), cast to the {@code Ref.OfN} or {@code Ref.VoidN} of their
+ * shape, so a rename in the library follows here or fails javac. The unit of {@link #hidden}, {@link #label} and
+ * {@link #entryPoint} is the member
  * <em>name</em>: naming one overload settles every overload of it. {@link #byDefault} names the one overload that
  * leads. What the offered classes take and return from their own jar is still catalogued with them, unnamed.
  *
@@ -68,6 +70,7 @@ public final class PaletteSteps {
     private Map<String, String> labels = Map.of();
     private List<Fill> fills = List.of();
     private Set<MemberId> readsScreen = Set.of();
+    private Set<MemberId> untraced = Set.of();
     private Set<String> entryPoints = Set.of();
 
     private PaletteSteps() {
@@ -169,6 +172,19 @@ public final class PaletteSteps {
     }
 
     /**
+     * Leaves calls to these members out of a run's trace. A host may trace every call a bot makes into a catalogued
+     * class, with no line written by the plugin; two kinds of member read badly that way: one a bot polls in a tight
+     * loop, whose lines bury the rest, and one that holds the whole run, whose only line arrives when the bot stops.
+     * Everything else needs nothing, and a user can still hide any class or method from the trace themselves.
+     */
+    public PaletteSteps untraced(Ref... members) {
+        Set<MemberId> found = new LinkedHashSet<>(untraced);
+        for (Ref member : members) found.add(id(Ref.resolve(member)));
+        Set<MemberId> all = Set.copyOf(found);
+        return with(copy -> copy.untraced = all);
+    }
+
+    /**
      * Offers the member's name only where a program starts, as a statement of {@code main}: the call that is a bot.
      * A hidden name stays hidden.
      */
@@ -209,6 +225,21 @@ public final class PaletteSteps {
         return readsScreen.contains(member);
     }
 
+    /** Every member whose result was read off the screen, for a host that marks them in a run's trace. */
+    public Set<MemberId> readsScreen() {
+        return readsScreen;
+    }
+
+    /** Whether calls to this member are left out of a run's trace. */
+    public boolean untraced(MemberId member) {
+        return untraced.contains(member);
+    }
+
+    /** Every member whose calls are left out of a run's trace, for a host that traces calls. */
+    public Set<MemberId> untraced() {
+        return untraced;
+    }
+
     /** Whether {@code owner}'s member {@code name} is offered only in {@code main}. */
     public boolean entryPoint(Class<?> owner, String name) {
         return entryPoints.contains(owner.getName() + "#" + name);
@@ -217,7 +248,7 @@ public final class PaletteSteps {
     /** Whether nothing was declared. */
     public boolean isEmpty() {
         return offers.isEmpty() && hidden.isEmpty() && leads.isEmpty() && labels.isEmpty() && fills.isEmpty()
-                && readsScreen.isEmpty() && entryPoints.isEmpty();
+                && readsScreen.isEmpty() && untraced.isEmpty() && entryPoints.isEmpty();
     }
 
     // ---------------------------------------------------------------- helpers
@@ -230,6 +261,7 @@ public final class PaletteSteps {
         copy.labels = labels;
         copy.fills = fills;
         copy.readsScreen = readsScreen;
+        copy.untraced = untraced;
         copy.entryPoints = entryPoints;
         set.accept(copy);
         return copy;

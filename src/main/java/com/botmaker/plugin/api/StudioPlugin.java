@@ -92,12 +92,9 @@ public sealed interface StudioPlugin permits DeclaredPlugin {
     }
 
     /**
-     * A palette this plugin builds by hand, overriding the one the host discovers.
-     *
-     * <p><b>Most plugins leave this alone.</b> The host finds every class carrying {@code @Palette} in the
-     * plugin's own jar and offers it, reading members off {@code @Hidden}, {@code @PaletteLabel} and
-     * {@code @PaletteDefault}, and catalogues every type of the jar those offered members reach. The annotations are the declaration; no plugin lists its classes. The
-     * default, {@link PaletteCatalog#empty()}, means "discover it".
+     * The catalog of this plugin's {@link #palette()}: the classes it offers, read with every type of their jar
+     * those offered members reach ({@link PaletteCatalog#of(com.botmaker.plugin.api.palette.PaletteSteps)}).
+     * {@link PaletteCatalog#empty()} when the plugin declares no palette.
      */
     default PaletteCatalog catalog() {
         return PaletteCatalog.empty();
@@ -106,7 +103,7 @@ public sealed interface StudioPlugin permits DeclaredPlugin {
     /**
      * The palette this plugin declares by steps ({@link PluginDeclaration#palette(Class)}), whose catalog
      * {@link #catalog()} answers; what it says beyond the catalog — the values the bot fills in, the results read off
-     * the screen — a host reads here. Empty when the plugin declares none.
+     * the screen, the calls left out of a run's trace — a host reads here. Empty when the plugin declares none.
      */
     default PaletteSteps palette() {
         return PaletteSteps.of();

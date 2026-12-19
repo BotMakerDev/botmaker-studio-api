@@ -65,7 +65,7 @@ written. Factories are method references (`writtenAs(Owner::factory, Type::part,
 
 | step | what it declares |
 |---|---|
-| **palette** | usually nothing: every `@Palette` class in the plugin's jar is offered, each public member unless `@Hidden`; `catalog(…)` builds one by hand |
+| **palette** | `palette(MyPalette.class)`: the library classes offered, each public member unless a `hidden` step names it |
 | `types` | the classes holding the types this plugin owns (what a new one is, how it is edited, how its Java is written) and the calls inside a value that are not types of their own |
 | `editors` | an editor chosen by the call or the parameter around a value (`SlotEditor.onParameter(…)`) |
 | `values` | the classes holding its **managed values**: values a window of the plugin keeps in the bot's own Java |

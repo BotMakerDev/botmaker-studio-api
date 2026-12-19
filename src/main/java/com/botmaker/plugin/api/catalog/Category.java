@@ -12,8 +12,7 @@ import java.util.Objects;
  * plugin's contributions land in {@code OTHER} until this module is released again, which is exactly the
  * versioning tax the contract exists to avoid.
  *
- * <p><b>No constants here.</b> {@code @Palette(category = …)} takes a {@code String}, so a facade names its
- * group as text and never as a constant, and constants here would be one plugin's menu in the artifact every
+ * <p><b>No constants here.</b> A palette's {@code offer} names its group by id, and constants here would be one plugin's menu in the artifact every
  * plugin must agree on for ever. A plugin joining an existing group writes its id.
  *
  * @param id    a stable identifier, compared for equality and never shown

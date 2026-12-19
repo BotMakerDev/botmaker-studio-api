@@ -3,7 +3,6 @@
 
 package com.botmaker.plugin.api.catalog;
 
-import com.botmaker.plugin.api.palette.EntryPoint;
 
 import java.util.List;
 import java.util.Objects;
@@ -24,7 +23,7 @@ import java.util.Set;
  * type reached only as a variable, is catalogued for its identity without proposing any of its methods.
  *
  * <p><b>Catalogued and offered are two bits, not one.</b> Every entry here is catalogued; {@link #offered()}
- * says whether the insert menus also list it — true for a {@code @Palette} class, false for a type one of
+ * says whether the insert menus also list it — true for a class the palette offers, false for a type one of
  * them reaches.
  *
  * @param type     the class
@@ -89,8 +88,8 @@ public record FacadeEntry(Class<?> type, Category category, boolean offered, Str
     }
 
     /**
-     * Whether the member name is offered only as a statement inside {@code main}: {@link EntryPoint} on an
-     * overload of it, or {@link com.botmaker.plugin.api.palette.PaletteSteps#entryPoint} naming it.
+     * Whether the member name is offered only as a statement inside {@code main}:
+     * {@link com.botmaker.plugin.api.palette.PaletteSteps#entryPoint} naming it.
      */
     public boolean entryPoint(String memberName) {
         return entryPoints.contains(memberName);

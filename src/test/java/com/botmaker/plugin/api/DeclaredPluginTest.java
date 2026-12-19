@@ -3,7 +3,6 @@
 
 package com.botmaker.plugin.api;
 
-import com.botmaker.plugin.api.catalog.PaletteCatalog;
 import com.botmaker.plugin.api.managed.ManagedId;
 import com.botmaker.plugin.api.managed.ManagedMarker;
 import com.botmaker.plugin.api.overlay.OverlayPart;
@@ -269,22 +268,6 @@ class DeclaredPluginTest {
         assertTrue(twice.getMessage().contains("a plugin has one"), twice.getMessage());
     }
 
-    static final class Catalog implements CatalogHolder {
-        static final PaletteCatalog BY_HAND = PaletteCatalog.of(DeclaredPluginTest.class);
-
-        @Override
-        public PaletteCatalog catalog() {
-            return BY_HAND;
-        }
-    }
-
-    @Test
-    void aCatalogHolderOverridesDiscovery() {
-        assertSame(Catalog.BY_HAND, new DeclaredPlugin(StudioPlugin.declare().catalog(Catalog.class)) {}.catalog());
-        assertThrows(IllegalStateException.class,
-                () -> StudioPlugin.declare().catalog(Catalog.class).catalog(Catalog.class));
-    }
-
     static final class Steps implements PaletteHolder {
         @Override
         public PaletteSteps palette() {
@@ -293,11 +276,10 @@ class DeclaredPluginTest {
     }
 
     @Test
-    void aPluginHasOnePaletteStepsOrByHand() {
+    void aPluginHasOnePalette() {
+        assertTrue(new DeclaredPlugin(StudioPlugin.declare().palette(Steps.class)) {}.catalog().isEmpty());
         assertThrows(IllegalStateException.class,
-                () -> StudioPlugin.declare().catalog(Catalog.class).palette(Steps.class));
-        assertThrows(IllegalStateException.class,
-                () -> StudioPlugin.declare().palette(Steps.class).catalog(Catalog.class));
+                () -> StudioPlugin.declare().palette(Steps.class).palette(Steps.class));
     }
 
     static Readiness windowFound() {
