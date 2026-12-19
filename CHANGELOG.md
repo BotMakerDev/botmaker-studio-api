@@ -17,6 +17,11 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+- **A type's calls state what no signature says, once** (2026-12-19, plan `2026-12-19-plugin-engine.md` phase 1):
+  `value.CallSchema.of(Button.class)` takes the facts `exclusive`, `after`, `implies`, `converts` and `clearedOn`,
+  each naming calls by typed constants. Its `set(x, call, args)` rewrites the calls by them and keeps the rewrite when
+  it evaluates to what the call makes of the bot's value, else appends the call. `unset`, `clear` and `convert` are
+  the other edits. An edit a plugin wrote three times with `Expr.edited` is one call. New, compatible.
 - **Asking the person running the bot is the contract's** (2026-12-18, spec `2026-12-12-ask-once-choices-design.md`,
   the user's call, so a plugin extends it): `ask.Ask.value(prompt, type[, start])` asks a value of any type,
   `Ask.one(prompt, choices[, label])` one of a list and `Ask.ordered(…)` several in the order picked, each answered as
