@@ -166,15 +166,13 @@ class ExprTest {
     }
 
     @Test
-    void editedKeepsTheTidyFormOnlyWhenItGivesTheValue() {
+    void rewrittenKeepsTheRewriteOnlyWhenItGivesTheValue() {
         Expr<String> was = new FakeExpr<>(String.class, "a", List.of());
         Expr<String> tidy = new FakeExpr<>(String.class, "b", List.of());
         Expr<String> wrong = new FakeExpr<>(String.class, "c", List.of());
-        Expr<String> appended = new FakeExpr<>(String.class, "b", List.of(new Step("add", null, List.of())));
 
-        assertEquals(tidy, was.edited(s -> "b", x -> tidy, x -> appended));
-        assertEquals(appended, was.edited(s -> "b", x -> wrong, x -> appended));
-        var refused = assertThrows(Expr.Refused.class, () -> was.edited(s -> "b", x -> wrong, null));
+        assertEquals(tidy, was.rewritten(s -> "b", x -> tidy));
+        var refused = assertThrows(Expr.Refused.class, () -> was.rewritten(s -> "b", x -> wrong));
         assertTrue(refused.getMessage().contains("change it in the Java"));
     }
 

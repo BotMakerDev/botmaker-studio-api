@@ -13,8 +13,8 @@ import java.util.Objects;
 
 /**
  * What a person knows of a type's calls that no signature says, and the edits written from it once. Without it a
- * plugin writes each edit three times: the value it wants, the calls rewritten, the calls appended
- * ({@link Expr#edited}). With it the edit is one {@link #set} or {@link #unset}: the calls are rewritten by the facts
+ * plugin writes each edit three times: the value it wants, the calls rewritten, the calls appended. With it the edit
+ * is one {@link #set} or {@link #unset}: the calls are rewritten by the facts
  * below, and the result is checked against the value the call itself makes of the bot's value.
  *
  * <pre>{@code
@@ -37,8 +37,8 @@ import java.util.Objects;
  *   <li>{@link #implies}: a call that needs another; setting it adds the other when absent.</li>
  *   <li>{@link #converts}: two factories that make the same thing as two kinds, {@code Button.of(p)} and
  *       {@code TextField.of(p)}; {@link #convert} remakes a value by the other.</li>
- *   <li>{@link #clearedOn}: calls that no longer hold once another call or factory is written anew; {@link #clear}
- *       takes them off.</li>
+ *   <li>{@link #clearedOn}: calls that no longer hold once another call or factory is written anew; {@link #set} of
+ *       that call takes them off, and {@link #clear} does for a factory.</li>
  * </ul>
  *
  * <p>A fact names its calls by typed constants ({@code Ref.Of2<…> HOLD = Button::hold}), a call of a supertype too
@@ -106,7 +106,11 @@ public final class CallSchema<T> {
         return new CallSchema<>(type, exclusive, after, implies, with(converts, group(2, one, other)), clearedOn);
     }
 
-    /** {@code calls} no longer hold once {@code by}, a call or a factory, is written anew: {@link #clear} takes them off. */
+    /**
+     * {@code calls} no longer hold once {@code by}, a call or a factory, is written anew: {@link #set} of {@code by}
+     * takes them off, and {@link #clear} does when the value is remade by it. Unlike {@link #exclusive}, one way only:
+     * {@code .gesture(…)} ends a drag, a drag keeps the gesture.
+     */
     public CallSchema<T> clearedOn(Ref by, Ref... calls) {
         return new CallSchema<>(type, exclusive, after, implies, converts, with(clearedOn, headed(by, calls)));
     }
@@ -130,11 +134,13 @@ public final class CallSchema<T> {
     }
 
     /**
-     * {@code x} saying {@code call(args)}: the calls exclusive with it taken off, its argument replaced or the call
-     * added, the calls {@link #after} it moved after it, those it {@link #implies} added. That rewrite is kept when it
+     * {@code x} saying {@code call(args)}: the calls exclusive with it or {@link #clearedOn} it taken off, its argument
+     * replaced or the call added, the calls {@link #after} it moved after it, those it {@link #implies} added. That rewrite is kept when it
      * evaluates to what {@code call} itself makes of {@code x}'s value; otherwise {@code call} goes after the bot's own
      * calls, which holds however the bot wrote the rest. A value that cannot be read here (a stand-in, a call the
-     * host does not run) takes the rewrite, unchecked.
+     * host does not run) takes the rewrite, unchecked. A call of no argument that would change nothing once the calls
+     * it takes off are gone is not written: {@code set(setup, Setup::notPopup)} on {@code .popup()} only takes
+     * {@code .popup()} off, and on a setup that is no popup changes nothing.
      *
      * @throws IllegalArgumentException as {@link Expr#add} does, for a call that is no step of {@code x}'s type
      */
@@ -149,7 +155,16 @@ public final class CallSchema<T> {
                 removed.add(other);
             }
         }
+        for (List<Ref> fact : clearedOn) {
+            if (!same(fact.getFirst(), call)) continue;
+            for (Ref cleared : fact.subList(1, fact.size())) {
+                if (same(cleared, call) || !rewritten.has(cleared)) continue;
+                rewritten = rewritten.remove(cleared);
+                removed.add(cleared);
+            }
+        }
         rewritten = dropOrphans(rewritten, removed, call);
+        Expr<S> stripped = rewritten;
         rewritten = rewritten.set(call, args);
         rewritten = moveAfter(rewritten, call);
         rewritten = addImplied(rewritten, call);
@@ -161,6 +176,8 @@ public final class CallSchema<T> {
             // A stand-in throws the latter: the bot's own reference, held as its text, runs nowhere here.
             return rewritten;
         }
+        // A flag the calls taken off already say goes unwritten: .notPopup() once .popup() is gone.
+        if (args.isEmpty() && evaluatesTo(stripped, wanted)) return stripped;
         if (evaluatesTo(rewritten, wanted)) return rewritten;
         return addImplied(moveAfter(x.add(call, args), call), call);
     }

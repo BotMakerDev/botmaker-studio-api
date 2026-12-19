@@ -17,6 +17,13 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+- **`Expr.edited` is gone for `Expr.rewritten(change, rewrite)`; `CallSchema.set` follows `clearedOn`** (2026-12-19,
+  plan `2026-12-19-plugin-engine.md` phase 2). A call's edit is a `CallSchema`'s `set` or `unset`; a rewrite no
+  single call says (a part's fields written anew) is `rewritten`, kept when it evaluates to what `change` makes of
+  the value and refused otherwise: `edited` without its appended form. `set` of a call now takes off what is `clearedOn` it, one way only, and does not write a call of no
+  argument that would change nothing once the calls it takes off are gone (`set(setup, Setup::notPopup)` on
+  `.popup()` only takes `.popup()` off). **Breaks** a plugin calling `edited`: unreleased since v0.23.0, it rides the
+  v0.24.0 baseline.
 - **A type's calls state what no signature says, once** (2026-12-19, plan `2026-12-19-plugin-engine.md` phase 1):
   `value.CallSchema.of(Button.class)` takes the facts `exclusive`, `after`, `implies`, `converts` and `clearedOn`,
   each naming calls by typed constants. Its `set(x, call, args)` rewrites the calls by them and keeps the rewrite when

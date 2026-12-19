@@ -478,31 +478,26 @@ public interface Expr<T> {
     }
 
     /**
-     * This expression edited so it evaluates to what {@code change} makes of its value, the form checked by the value:
-     * {@code tidy}'s form when it evaluates to the same, else {@code appended}'s, the edit's own calls after the bot's.
-     * The tidy form rewrites the calls the edit is about ({@code setOrRemove}, {@code removeAll}); the appended one
-     * adds calls only, so it holds however the bot wrote the rest. With no appended form (no call can say the change),
-     * a tidy form that makes another value is refused. A value that cannot be read here takes the appended form, else
-     * the tidy one, unchecked.
+     * This expression {@code rewrite}d, checked: kept when it evaluates to what {@code change} makes of its value,
+     * refused otherwise, since the bot wrote it in a way the rewrite does not follow. A value that cannot be read here
+     * takes the rewrite, unchecked. For a rewrite no single call says, such as a part's fields written anew; one call's
+     * edit is a {@link CallSchema}'s.
      *
      * <pre>{@code
-     * button.edited(b -> b.gesture(LONG),
-     *         x -> x.removeAll(PRESSES).add(Button::gesture, Expr.of(LONG)),
-     *         x -> x.add(Button::gesture, Expr.of(LONG)));
+     * strip.rewritten(s -> now, x -> x.setOrRemove(Strip::scroll, Expr.of(now.scroll())));
      * }</pre>
      *
-     * @throws Refused when neither form makes the change
+     * @throws Refused when the rewrite makes another value
      */
-    default Expr<T> edited(UnaryOperator<T> change, UnaryOperator<Expr<T>> tidy, UnaryOperator<Expr<T>> appended) {
+    default Expr<T> rewritten(UnaryOperator<T> change, UnaryOperator<Expr<T>> rewrite) {
         T wanted;
         try {
             wanted = change.apply(value());
         } catch (Unreadable unread) {
-            return appended != null ? appended.apply(this) : tidy.apply(this);
+            return rewrite.apply(this);
         }
-        Expr<T> tidied = tidy.apply(this);
-        if (evaluatesTo(tidied, wanted)) return tidied;
-        if (appended != null) return appended.apply(this);
+        Expr<T> made = rewrite.apply(this);
+        if (evaluatesTo(made, wanted)) return made;
         throw new Refused("it is written in a way this edit cannot change alone: change it in the Java.");
     }
 
@@ -621,7 +616,7 @@ public interface Expr<T> {
     }
 
     /**
-     * An edit the expression's form cannot make, such as {@link #edited} with no form that gives the value asked for.
+     * An edit the expression's form cannot make, such as a {@link #rewritten} that gives another value than the one asked for.
      * A plugin throws it from its own edits too; the message says why and what to do instead, for its window or tool
      * to show as is.
      */
