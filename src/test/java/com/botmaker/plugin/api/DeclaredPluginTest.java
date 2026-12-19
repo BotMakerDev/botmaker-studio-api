@@ -7,6 +7,7 @@ import com.botmaker.plugin.api.catalog.PaletteCatalog;
 import com.botmaker.plugin.api.managed.ManagedId;
 import com.botmaker.plugin.api.managed.ManagedMarker;
 import com.botmaker.plugin.api.overlay.OverlayPart;
+import com.botmaker.plugin.api.palette.PaletteSteps;
 import com.botmaker.plugin.api.run.AskKind;
 import com.botmaker.plugin.api.run.Readiness;
 import com.botmaker.plugin.api.run.ReportView;
@@ -282,6 +283,21 @@ class DeclaredPluginTest {
         assertSame(Catalog.BY_HAND, new DeclaredPlugin(StudioPlugin.declare().catalog(Catalog.class)) {}.catalog());
         assertThrows(IllegalStateException.class,
                 () -> StudioPlugin.declare().catalog(Catalog.class).catalog(Catalog.class));
+    }
+
+    static final class Steps implements PaletteHolder {
+        @Override
+        public PaletteSteps palette() {
+            return PaletteSteps.of();
+        }
+    }
+
+    @Test
+    void aPluginHasOnePaletteStepsOrByHand() {
+        assertThrows(IllegalStateException.class,
+                () -> StudioPlugin.declare().catalog(Catalog.class).palette(Steps.class));
+        assertThrows(IllegalStateException.class,
+                () -> StudioPlugin.declare().palette(Steps.class).catalog(Catalog.class));
     }
 
     static Readiness windowFound() {

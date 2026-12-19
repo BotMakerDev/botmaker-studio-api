@@ -5,10 +5,10 @@ package com.botmaker.plugin.api.catalog;
 
 import com.botmaker.plugin.api.palette.EntryPoint;
 
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * One type a plugin catalogues, its category, and the members of it worth proposing — in the order the plugin
@@ -33,14 +33,22 @@ import java.util.Optional;
  * @param icon     a menu glyph, or {@code null} for the editor's own fallback
  * @param label    what to show, or {@code null} for the class's simple name
  * @param members  the offered members, in declaration order
+ * @param entryPoints the member names offered only as a statement of {@code main}
  */
 public record FacadeEntry(Class<?> type, Category category, boolean offered, String icon, String label,
-                          List<MemberEntry> members) {
+                          List<MemberEntry> members, Set<String> entryPoints) {
 
     public FacadeEntry {
         Objects.requireNonNull(type, "type");
         Objects.requireNonNull(category, "category");
         members = List.copyOf(members);
+        entryPoints = entryPoints == null ? Set.of() : Set.copyOf(entryPoints);
+    }
+
+    /** An entry with no entry point. */
+    public FacadeEntry(Class<?> type, Category category, boolean offered, String icon, String label,
+                       List<MemberEntry> members) {
+        this(type, category, offered, icon, label, members, Set.of());
     }
 
     public String simpleName() {
@@ -81,18 +89,10 @@ public record FacadeEntry(Class<?> type, Category category, boolean offered, Str
     }
 
     /**
-     * Whether the member name is offered only as a statement inside {@code main} — an overload of it carries
-     * {@link EntryPoint}. Read off {@link #type()} rather than kept as a component, so the record's shape stays
-     * as it is; a class whose methods cannot be read answers false.
+     * Whether the member name is offered only as a statement inside {@code main}: {@link EntryPoint} on an
+     * overload of it, or {@link com.botmaker.plugin.api.palette.PaletteSteps#entryPoint} naming it.
      */
     public boolean entryPoint(String memberName) {
-        try {
-            for (Method method : type.getMethods()) {
-                if (method.getName().equals(memberName) && method.isAnnotationPresent(EntryPoint.class)) return true;
-            }
-        } catch (LinkageError | SecurityException unreadable) {
-            // A facade whose signatures name a missing class is offered as before, everywhere.
-        }
-        return false;
+        return entryPoints.contains(memberName);
     }
 }

@@ -115,11 +115,17 @@ public interface Ref extends Serializable {
     }
 
     /**
-     * A {@code void} method of one argument, or a receiver — for a step that names a {@code void} call, which an
-     * {@code Of} cannot: {@code Mouse::click} is not an {@code Of1<Point, R>} for any {@code R}. A step taking
-     * these has a name of its own rather than an {@code Of} overload, because javac cannot choose between the
-     * two for an overloaded method.
+     * A {@code void} method of no argument — for a step that names a {@code void} call, which an {@code Of}
+     * cannot: {@code Mouse::click} is not an {@code Of1<Point, R>} for any {@code R}. A step taking these has a
+     * name of its own rather than an {@code Of} overload, because javac cannot choose between the two for an
+     * overloaded method; a step taking any {@code Ref} ({@code PaletteSteps.hidden}) takes either.
      */
+    @FunctionalInterface
+    interface Void0 extends Ref {
+        void call();
+    }
+
+    /** A {@code void} method of one argument, or a receiver. */
     @FunctionalInterface
     interface Void1<A> extends Ref {
         void call(A a);

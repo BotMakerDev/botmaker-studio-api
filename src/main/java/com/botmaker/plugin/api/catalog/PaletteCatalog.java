@@ -7,6 +7,7 @@ import com.botmaker.plugin.api.palette.Hidden;
 import com.botmaker.plugin.api.palette.Palette;
 import com.botmaker.plugin.api.palette.PaletteDefault;
 import com.botmaker.plugin.api.palette.PaletteLabel;
+import com.botmaker.plugin.api.palette.PaletteSteps;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -106,6 +107,15 @@ public record PaletteCatalog(List<FacadeEntry> facades, List<String> problems) {
         return CatalogReader.read(facades);
     }
 
+    /**
+     * The catalog a plugin's palette steps declare: {@link #of(Class[])} with every fact read off the steps in
+     * place of the annotations — the offered classes, hidden names, leads, labels and entry points. What the offered
+     * classes reach in their jar is catalogued with them as before. Degrades the same way.
+     */
+    public static PaletteCatalog of(PaletteSteps steps) {
+        return CatalogReader.read(steps);
+    }
+
     // ---------------------------------------------------------------- queries
 
     public boolean isEmpty() {
@@ -187,8 +197,10 @@ public record PaletteCatalog(List<FacadeEntry> facades, List<String> problems) {
         }
         FacadeEntry winner = existing.offered() && !incoming.offered() ? existing : incoming;
         FacadeEntry other = winner == existing ? incoming : existing;
+        Set<String> entryPoints = new LinkedHashSet<>(existing.entryPoints());
+        entryPoints.addAll(incoming.entryPoints());
         return new FacadeEntry(winner.type(), winner.category(), winner.offered(),
                 winner.icon() != null ? winner.icon() : other.icon(),
-                winner.label() != null ? winner.label() : other.label(), members);
+                winner.label() != null ? winner.label() : other.label(), members, entryPoints);
     }
 }

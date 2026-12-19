@@ -3,10 +3,12 @@
 
 package com.botmaker.plugin.api.catalog;
 
+import com.botmaker.plugin.api.palette.EntryPoint;
 import com.botmaker.plugin.api.palette.Hidden;
 import com.botmaker.plugin.api.palette.Palette;
 import com.botmaker.plugin.api.palette.PaletteDefault;
 import com.botmaker.plugin.api.palette.PaletteLabel;
+import com.botmaker.plugin.api.palette.PaletteSteps;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.GenericArrayType;
@@ -20,6 +22,7 @@ import java.net.URL;
 import java.security.CodeSource;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
@@ -42,31 +45,40 @@ final class CatalogReader {
 
     /** The catalog of {@code facades}, as {@link PaletteCatalog#of(Class[])} documents it. */
     static PaletteCatalog read(Class<?>... facades) {
+        return read(ANNOTATIONS, Arrays.asList(facades));
+    }
+
+    /** The catalog {@code steps} declare, as {@link PaletteCatalog#of(PaletteSteps)} documents it. */
+    static PaletteCatalog read(PaletteSteps steps) {
+        return read(new Stepped(steps), steps.offers().stream().<Class<?>>map(PaletteSteps.Offer::owner).toList());
+    }
+
+    private static PaletteCatalog read(Curation curation, List<Class<?>> facades) {
         List<String> problems = new ArrayList<>();
         Map<Class<?>, FacadeEntry> entries = new LinkedHashMap<>();
         Map<String, String> categoryLabels = new HashMap<>();
 
         for (Class<?> type : facades) {
-            Palette palette = type == null ? null : type.getAnnotation(Palette.class);
-            if (palette == null) {
+            Offered offered = type == null ? null : curation.offered(type);
+            if (offered == null) {
                 problems.add((type == null ? "null" : type.getName())
                         + " was catalogued but carries no @Palette");
                 continue;
             }
             if (entries.containsKey(type)) continue;
-            Category category = category(type, palette, categoryLabels, problems);
-            entries.put(type, new FacadeEntry(type, category, true,
-                    blankToNull(palette.icon()), blankToNull(palette.label()), members(type, problems)));
+            Category category = category(type, offered, categoryLabels, problems);
+            entries.put(type, new FacadeEntry(type, category, true, offered.icon(), offered.label(),
+                    members(type, curation, problems), entryPoints(type, curation)));
         }
 
         Deque<Class<?>> pending = new ArrayDeque<>(entries.keySet());
         while (!pending.isEmpty()) {
             Class<?> from = pending.removeFirst();
             Category category = entries.get(from).category();
-            for (Class<?> reached : reach(from)) {
+            for (Class<?> reached : reach(from, curation)) {
                 if (entries.containsKey(reached) || !sameJar(from, reached)) continue;
                 entries.put(reached, new FacadeEntry(reached, category, false, null, null,
-                        members(reached, problems)));
+                        members(reached, curation, problems), entryPoints(reached, curation)));
                 pending.addLast(reached);
             }
         }
@@ -81,14 +93,14 @@ final class CatalogReader {
      * return and type-argument types of every eligible method whose name is not {@link Hidden}, and the
      * types of its public fields. The jar test is the caller's.
      */
-    private static Set<Class<?>> reach(Class<?> type) {
+    private static Set<Class<?>> reach(Class<?> type, Curation curation) {
         Set<Class<?>> found = new LinkedHashSet<>();
         try {
             if (type.getSuperclass() != null) collect(type.getGenericSuperclass(), found);
             for (Type face : type.getGenericInterfaces()) collect(face, found);
             Set<String> hidden = new HashSet<>();
             for (Method method : type.getDeclaredMethods()) {
-                if (method.isAnnotationPresent(Hidden.class)) hidden.add(method.getName());
+                if (curation.hidden(method)) hidden.add(method.getName());
             }
             for (Method method : type.getDeclaredMethods()) {
                 if (!eligible(type, method) || hidden.contains(method.getName())) continue;
@@ -156,14 +168,14 @@ final class CatalogReader {
      * <em>label</em> only by leaving it blank, since a menu group cannot have two names. The first non-blank
      * label wins and the disagreement is reported.
      */
-    private static Category category(Class<?> type, Palette palette, Map<String, String> labels,
+    private static Category category(Class<?> type, Offered offered, Map<String, String> labels,
                                      List<String> problems) {
-        String id = palette.category();
+        String id = offered.category();
         if (id.isBlank()) {
             problems.add(type.getName() + " gives a blank @Palette category");
             id = "other";
         }
-        String label = palette.categoryLabel();
+        String label = offered.categoryLabel();
         if (!label.isBlank()) {
             String seen = labels.putIfAbsent(id, label);
             if (seen != null && !seen.equals(label)) {
@@ -191,12 +203,13 @@ final class CatalogReader {
      * that declared it, and that type catalogues itself or is not catalogued at all — otherwise one member
      * appears under every subtype's menu with a different owner each time.
      */
-    private static List<MemberEntry> members(Class<?> type, List<String> problems) {
+    private static List<MemberEntry> members(Class<?> type, Curation curation, List<String> problems) {
         Map<String, List<Member>> byName = new LinkedHashMap<>();
         try {
             for (Method method : type.getDeclaredMethods()) {
                 if (eligible(type, method)) {
-                    byName.computeIfAbsent(method.getName(), n -> new ArrayList<>()).add(Member.of(method));
+                    byName.computeIfAbsent(method.getName(), n -> new ArrayList<>())
+                            .add(Member.of(method, curation));
                 }
             }
             // Constructors are deliberately NOT catalogued, and the reason was measured rather than assumed.
@@ -250,13 +263,104 @@ final class CatalogReader {
     /** One reflected member, reduced to the four things curation asks about. */
     private record Member(MemberId id, boolean hidden, boolean lead, String label) {
 
-        static Member of(Method method) {
-            return new Member(MemberId.of(method), method.isAnnotationPresent(Hidden.class),
-                    method.isAnnotationPresent(PaletteDefault.class), label(method.getAnnotation(PaletteLabel.class)));
+        static Member of(Method method, Curation curation) {
+            return new Member(MemberId.of(method), curation.hidden(method), curation.leads(method),
+                    blankToNull(curation.label(method)));
+        }
+    }
+
+    /** The member names of {@code type} offered only in {@code main}; none when its methods cannot be read. */
+    private static Set<String> entryPoints(Class<?> type, Curation curation) {
+        Set<String> names = new LinkedHashSet<>();
+        try {
+            for (Method method : type.getMethods()) if (curation.entryPoint(method)) names.add(method.getName());
+        } catch (LinkageError | SecurityException unreadable) {
+            // A facade whose signatures name a missing class is offered as before, everywhere.
+        }
+        return names;
+    }
+
+    /** One offered class, as a curation reads it. */
+    private record Offered(String category, String categoryLabel, String icon, String label) {
+    }
+
+    /** What the catalog asks of a palette's declaration: the annotations on the classes, or a plugin's steps. */
+    private interface Curation {
+
+        /** How {@code type} is offered, or {@code null} when it is not. */
+        Offered offered(Class<?> type);
+
+        boolean hidden(Method method);
+
+        boolean leads(Method method);
+
+        /** The name's menu label, or {@code null}. */
+        String label(Method method);
+
+        boolean entryPoint(Method method);
+    }
+
+    /** The annotations, until every plugin declares its palette by steps. */
+    private static final Curation ANNOTATIONS = new Curation() {
+        @Override
+        public Offered offered(Class<?> type) {
+            Palette palette = type.getAnnotation(Palette.class);
+            return palette == null ? null : new Offered(palette.category(), palette.categoryLabel(),
+                    blankToNull(palette.icon()), blankToNull(palette.label()));
         }
 
-        private static String label(PaletteLabel annotation) {
-            return annotation == null || annotation.value().isBlank() ? null : annotation.value();
+        @Override
+        public boolean hidden(Method method) {
+            return method.isAnnotationPresent(Hidden.class);
+        }
+
+        @Override
+        public boolean leads(Method method) {
+            return method.isAnnotationPresent(PaletteDefault.class);
+        }
+
+        @Override
+        public String label(Method method) {
+            PaletteLabel label = method.getAnnotation(PaletteLabel.class);
+            return label == null ? null : label.value();
+        }
+
+        @Override
+        public boolean entryPoint(Method method) {
+            return method.isAnnotationPresent(EntryPoint.class);
+        }
+    };
+
+    /** A plugin's {@link PaletteSteps}. */
+    private record Stepped(PaletteSteps steps) implements Curation {
+        @Override
+        public Offered offered(Class<?> type) {
+            return steps.offers().stream().filter(o -> o.owner().equals(type)).findFirst()
+                    // Category.of(id) labels itself by its id: no label given, so another offer's label is kept.
+                    .map(o -> new Offered(o.category().id(),
+                            o.category().label().equals(o.category().id()) ? "" : o.category().label(),
+                            o.icon(), o.label()))
+                    .orElse(null);
+        }
+
+        @Override
+        public boolean hidden(Method method) {
+            return steps.hidden(method.getDeclaringClass(), method.getName());
+        }
+
+        @Override
+        public boolean leads(Method method) {
+            return steps.leads(MemberId.of(method));
+        }
+
+        @Override
+        public String label(Method method) {
+            return steps.label(method.getDeclaringClass(), method.getName());
+        }
+
+        @Override
+        public boolean entryPoint(Method method) {
+            return steps.entryPoint(method.getDeclaringClass(), method.getName());
         }
     }
 

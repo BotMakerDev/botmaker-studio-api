@@ -17,6 +17,13 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+- **A plugin declares its palette by steps** (2026-12-19, plan `2026-12-19-plugin-engine.md` phase 3):
+  `PluginDeclaration.palette(Holder.class)`, a `PaletteHolder` giving `palette.PaletteSteps`: `offer(Class, Category
+  [, icon, label])`, `hidden`, `byDefault`, `label`, `fills`, `readsScreen` and `entryPoint`, members named by method
+  reference, so the library it offers names no contract type. `PaletteCatalog.of(PaletteSteps)` catalogues it as the
+  annotations did; `StudioPlugin.palette()` answers the steps; a plugin has a palette step or a `catalog` holder, not
+  both. `Ref.Void0` names a `void` method of no argument. `FacadeEntry` carries its `entryPoints` (a new canonical
+  constructor; the old one is kept). The annotations stay until every plugin has moved (phase 4).
 - **`Expr.edited` is gone for `Expr.rewritten(change, rewrite)`; `CallSchema.set` follows `clearedOn`** (2026-12-19,
   plan `2026-12-19-plugin-engine.md` phase 2). A call's edit is a `CallSchema`'s `set` or `unset`; a rewrite no
   single call says (a part's fields written anew) is `rewritten`, kept when it evaluates to what `change` makes of

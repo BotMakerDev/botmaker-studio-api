@@ -5,6 +5,7 @@ package com.botmaker.plugin.api;
 
 import com.botmaker.plugin.api.assist.AssistantTool;
 import com.botmaker.plugin.api.catalog.PaletteCatalog;
+import com.botmaker.plugin.api.palette.PaletteSteps;
 import com.botmaker.plugin.api.overlay.OverlayPart;
 import com.botmaker.plugin.api.run.PluginPool;
 import com.botmaker.plugin.api.run.Readiness;
@@ -100,6 +101,15 @@ public sealed interface StudioPlugin permits DeclaredPlugin {
      */
     default PaletteCatalog catalog() {
         return PaletteCatalog.empty();
+    }
+
+    /**
+     * The palette this plugin declares by steps ({@link PluginDeclaration#palette(Class)}), whose catalog
+     * {@link #catalog()} answers; what it says beyond the catalog — the values the bot fills in, the results read off
+     * the screen — a host reads here. Empty when the plugin declares none.
+     */
+    default PaletteSteps palette() {
+        return PaletteSteps.of();
     }
 
     /**

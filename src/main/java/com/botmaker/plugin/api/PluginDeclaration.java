@@ -7,6 +7,7 @@ import com.botmaker.plugin.api.assist.AssistantTool;
 import com.botmaker.plugin.api.assist.TrialEntry;
 import com.botmaker.plugin.api.catalog.PaletteCatalog;
 import com.botmaker.plugin.api.overlay.OverlayPart;
+import com.botmaker.plugin.api.palette.PaletteSteps;
 import com.botmaker.plugin.api.run.PluginPool;
 import com.botmaker.plugin.api.run.Readiness;
 import com.botmaker.plugin.api.run.RunChannel;
@@ -100,6 +101,7 @@ public final class PluginDeclaration {
     private List<Class<? extends StatusViewHolder>> statusViewHolders = List.of();
     private Class<? extends OverlayHolder> overlayHolder;
     private Class<? extends CatalogHolder> catalogHolder;
+    private Class<? extends PaletteHolder> paletteHolder;
     private String guide = "";
     private Method trial;
     private Readiness.Check readiness;
@@ -134,6 +136,7 @@ public final class PluginDeclaration {
         copy.statusViewHolders = statusViewHolders;
         copy.overlayHolder = overlayHolder;
         copy.catalogHolder = catalogHolder;
+        copy.paletteHolder = paletteHolder;
         copy.guide = guide;
         copy.trial = trial;
         copy.readiness = readiness;
@@ -334,7 +337,24 @@ public final class PluginDeclaration {
     public PluginDeclaration catalog(Class<? extends CatalogHolder> holder) {
         Class<? extends CatalogHolder> named = holders("catalog", "MyCatalog", holder).getFirst();
         once("catalog", catalogHolder);
+        once("palette", paletteHolder);
         return with(copy -> copy.catalogHolder = named);
+    }
+
+    /**
+     * The class giving this plugin's palette by steps — {@link StudioPlugin#palette()}: the library classes the
+     * insert menus offer and what is said about their members, so the library names no type of this contract.
+     * The host catalogues it as {@link PaletteCatalog#of(PaletteSteps)} says.
+     *
+     * @throws IllegalArgumentException when {@code holder} is {@code null}, abstract or an inner class
+     * @throws IllegalStateException    when a palette or catalog holder was already declared: a plugin has one
+     *                                  palette
+     */
+    public PluginDeclaration palette(Class<? extends PaletteHolder> holder) {
+        Class<? extends PaletteHolder> named = holders("palette", "MyPalette", holder).getFirst();
+        once("palette", paletteHolder);
+        once("catalog", catalogHolder);
+        return with(copy -> copy.paletteHolder = named);
     }
 
     /**
@@ -406,8 +426,22 @@ public final class PluginDeclaration {
     }
 
     PaletteCatalog catalog() {
+        if (paletteHolder != null) {
+            // The catalog degrades: a step that throws (a contradiction, or a library class naming one this host
+            // lacks, which resolving a method reference links) is the catalog's one problem, not the host's crash.
+            try {
+                return PaletteCatalog.of(palette());
+            } catch (RuntimeException | LinkageError e) {
+                return new PaletteCatalog(List.of(), List.of(paletteHolder.getName() + " declares no palette: " + e));
+            }
+        }
         PaletteCatalog given = catalogHolder == null ? null : built(catalogHolder).catalog();
         return given == null ? PaletteCatalog.empty() : given;
+    }
+
+    PaletteSteps palette() {
+        PaletteSteps given = paletteHolder == null ? null : built(paletteHolder).palette();
+        return given == null ? PaletteSteps.of() : given;
     }
 
     List<PluginType<?>> types() {

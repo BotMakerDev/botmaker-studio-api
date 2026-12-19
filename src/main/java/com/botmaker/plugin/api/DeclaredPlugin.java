@@ -5,6 +5,7 @@ package com.botmaker.plugin.api;
 
 import com.botmaker.plugin.api.assist.AssistantTool;
 import com.botmaker.plugin.api.catalog.PaletteCatalog;
+import com.botmaker.plugin.api.palette.PaletteSteps;
 import com.botmaker.plugin.api.overlay.OverlayPart;
 import com.botmaker.plugin.api.run.PluginPool;
 import com.botmaker.plugin.api.run.Readiness;
@@ -71,6 +72,11 @@ public non-sealed class DeclaredPlugin implements StudioPlugin {
     @Override
     public final PaletteCatalog catalog() {
         return declaration.catalog();
+    }
+
+    @Override
+    public final PaletteSteps palette() {
+        return declaration.palette();
     }
 
     @Override
