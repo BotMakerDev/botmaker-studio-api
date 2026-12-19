@@ -180,6 +180,11 @@ public non-sealed class DeclaredPlugin implements StudioPlugin {
     }
 
     @Override
+    public final Showcase showcase() {
+        return declaration.showcase();
+    }
+
+    @Override
     public final List<StatusView> statusViews() {
         return declaration.statusViews();
     }

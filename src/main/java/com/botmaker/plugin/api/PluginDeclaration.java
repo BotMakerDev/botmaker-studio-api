@@ -99,6 +99,7 @@ public final class PluginDeclaration {
     private List<Class<? extends RunViewHolder>> runViewHolders = List.of();
     private List<Class<? extends ReopenHolder>> reopenHolders = List.of();
     private List<Class<? extends StatusViewHolder>> statusViewHolders = List.of();
+    private List<Class<? extends ShowcaseHolder>> showcaseHolders = List.of();
     private Class<? extends OverlayHolder> overlayHolder;
     private Class<? extends PaletteHolder> paletteHolder;
     private String guide = "";
@@ -133,6 +134,7 @@ public final class PluginDeclaration {
         copy.runViewHolders = runViewHolders;
         copy.reopenHolders = reopenHolders;
         copy.statusViewHolders = statusViewHolders;
+        copy.showcaseHolders = showcaseHolders;
         copy.overlayHolder = overlayHolder;
         copy.paletteHolder = paletteHolder;
         copy.guide = guide;
@@ -299,6 +301,19 @@ public final class PluginDeclaration {
     public final PluginDeclaration starts(Class<? extends StartHolder>... holders) {
         List<Class<? extends StartHolder>> named = holders("starts", "MyStarts", holders);
         return with(copy -> copy.startHolders = added(startHolders, named));
+    }
+
+    /**
+     * The classes giving what the plugin's showcase bot holds — the bot the plugin window's <i>Looks like</i> tab
+     * draws each type against — {@link StudioPlugin#showcase()}. Several holders' steps are kept in the order the
+     * holders are named. Without one the showcase holds what binding writes into a new bot.
+     *
+     * @throws IllegalArgumentException when no holder is given, or one is {@code null}, abstract or an inner class
+     */
+    @SafeVarargs
+    public final PluginDeclaration showcase(Class<? extends ShowcaseHolder>... holders) {
+        List<Class<? extends ShowcaseHolder>> named = holders("showcase", "MyShowcase", holders);
+        return with(copy -> copy.showcaseHolders = added(showcaseHolders, named));
     }
 
     /**
@@ -502,6 +517,15 @@ public final class PluginDeclaration {
             if (view != null) made.add(view);
         }
         return List.copyOf(made);
+    }
+
+    /** Each holder's showcase, joined in the order the holders were named; a holder giving none adds nothing. */
+    Showcase showcase() {
+        Showcase joined = Showcase.of();
+        for (Class<? extends ShowcaseHolder> holder : showcaseHolders) {
+            joined = joined.then(built(holder).showcase());
+        }
+        return joined;
     }
 
     /** One new view from each holder, a holder that gives none left out. */

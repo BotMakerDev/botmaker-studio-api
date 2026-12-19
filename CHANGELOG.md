@@ -17,6 +17,13 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+- **A plugin says what its showcase bot holds** (2026-12-19, plan `2026-12-19-plugin-window-guidance.md` phase 6).
+  Studio's plugin window draws each type in a small bot it makes on the author's computer, the showcase. The new step
+  `PluginDeclaration.showcase(ShowcaseHolder…)` (`StudioPlugin.showcase()`, `default`) gives a `Showcase`:
+  `sample(Type.class, services -> expr)` is the value the *Looks like* tab's slot of that type holds;
+  `constant`, `group` and `value` declare the open-set constants, classes and method values the plugin's editors list
+  there; `resources("folder")` copies files of the plugin's jar into the showcase. Expressions are `Expr`s, built
+  only when the host writes the showcase, with its services. Additive.
 - **The palette is steps only; its annotations are gone** (2026-12-19, plan `2026-12-19-plugin-engine.md` phase 4).
   `@Palette`, `@Hidden`, `@PaletteDefault`, `@PaletteLabel`, `@Fills`, `@ReadsScreen`, `@Untraced`, `@EntryPoint`,
   `CatalogHolder`, `PluginDeclaration.catalog(Class)` and `PaletteCatalog.of(Class...)` are removed: a plugin names

@@ -188,6 +188,18 @@ public sealed interface StudioPlugin permits DeclaredPlugin {
     }
 
     /**
+     * What this plugin's showcase bot holds beyond what binding writes into a new bot: the bot the plugin window's
+     * <i>Looks like</i> tab draws each type against, which the host makes on this computer only. A plugin declares
+     * it by {@link PluginDeclaration#showcase}; {@link DeclaredPlugin} makes this method final.
+     *
+     * <p>Asked when the host writes the showcase, never while a bot opens. A plugin that throws here gets binding's
+     * bot alone. {@code default}: an older plugin's showcase holds what binding writes.
+     */
+    default Showcase showcase() {
+        return Showcase.of();
+    }
+
+    /**
      * The toolbar buttons this plugin contributes.
      *
      * <p>Data, not nodes — see {@link ToolbarItem} for why, and for the rule that the label is a supplier so
