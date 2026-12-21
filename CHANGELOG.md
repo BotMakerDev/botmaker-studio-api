@@ -15,7 +15,7 @@ be read against it:** a plugin's compiled `.class` files cannot be rewritten by 
 that an already-built plugin cannot survive is a **major** change, and one that only a Studio major release
 is allowed to make. Additions arrive as `default` methods.
 
-## [Unreleased]
+## [0.24.0] — 2026-12-21
 
 - **A plugin says what its showcase bot holds** (2026-12-19, plan `2026-12-19-plugin-window-guidance.md` phase 6).
   Studio's plugin window draws each type in a small bot it makes on the author's computer, the showcase. The new step
@@ -92,6 +92,10 @@ is allowed to make. Additions arrive as `default` methods.
   bot may write several times (`.over(a).over(b)`), where `args` reads the first alone.
 - **`Expr.last(List<Ref>)`** (2026-12-16, `default`): which of several calls was written last, for calls that undo each
   other (`.marking().absent()`).
+
+### Changed
+
+- Built against botmaker-bot-api 0.3.0 (was 0.2.0).
 
 ## [0.23.0] — 2026-12-14
 
