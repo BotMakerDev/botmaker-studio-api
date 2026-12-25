@@ -71,8 +71,7 @@ no back door. If the SDK needs something this module does not expose, the contra
 - **A plugin is one jar, named by its pom** (2026-10-27): the `botmaker.plugin` property names its
   `DeclaredPlugin` subclass, the coordinate is its id. `StudioPlugin` is sealed to `DeclaredPlugin`.
 - **japicmp fails on any incompatible change, with no ignore list**; the baseline is `v0.24.0`,
-  pinned ahead of its tag on 2026-12-17 (`value.Held` and `builtFrom` went for `builtBy`), so the next release is
-  `--studio-api 0.24.0` (`japicmp.md`).
+  the last release (2026-12-21). An intended break pins it ahead to the next minor's tag (`japicmp.md`).
 
 ## Style
 
