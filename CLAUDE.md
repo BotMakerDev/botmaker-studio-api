@@ -70,8 +70,9 @@ no back door. If the SDK needs something this module does not expose, the contra
 - **The catalog degrades, never throws** (`catalog.md`). **No Jackson here.**
 - **A plugin is one jar, named by its pom** (2026-10-27): the `botmaker.plugin` property names its
   `DeclaredPlugin` subclass, the coordinate is its id. `StudioPlugin` is sealed to `DeclaredPlugin`.
-- **japicmp fails on any incompatible change, with no ignore list**; the baseline is `v0.24.0`,
-  the last release (2026-12-21). An intended break pins it ahead to the next minor's tag (`japicmp.md`).
+- **japicmp fails on any incompatible change, with no ignore list**; the baseline is
+  pinned ahead to `v0.25.0` (2026-12-26), the next release, since `main` breaks `v0.24.0`. An intended
+  break pins it ahead to the next minor's tag (`japicmp.md`).
 
 ## Style
 

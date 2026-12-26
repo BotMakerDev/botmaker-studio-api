@@ -138,9 +138,9 @@ public sealed interface StudioPlugin permits DeclaredPlugin {
      * The composites this plugin takes apart and puts back that are <em>not</em> among {@link #types()} —
      * the parts of a value, never picked on their own.
      *
-     * <p>The SDK's {@code Flow} is the case: its {@code Activity}, {@code Edge}, {@code Preset} and
-     * {@code Limits} are written as calls inside the one call that writes a flow, so the host has to read
-     * each of them back, and none of them is a type anybody declares a parameter of. A
+     * <p>The SDK's {@code PictureTag} is the case: {@code PictureTag.named("UI")} is written as a call inside the
+     * plugin's own set of tags, so the host has to read it back, and it is not a type anybody declares a parameter
+     * of. A
      * {@link ComponentType} that is also a {@link PluginType} need not be listed here — the host finds it
      * among {@link #types()} — though listing it twice is harmless. A {@link ComponentType} that is not also a
      * {@link PluginType} has no other way to reach the host: unlisted, a value built of it could never be

@@ -164,12 +164,17 @@ final class ToolArguments {
                 yield whole;
             }
             case NUMBER -> {
-                if (sent instanceof Number number) yield number.doubleValue();
+                double value;
                 try {
-                    yield Double.parseDouble(sent.toString().trim());
+                    value = sent instanceof Number number ? number.doubleValue()
+                            : Double.parseDouble(sent.toString().trim());
                 } catch (NumberFormatException e) {
                     throw new IllegalArgumentException(key + " is a number, not " + sent);
                 }
+                if (!Double.isFinite(value)) {
+                    throw new IllegalArgumentException(key + " is a finite number, not " + sent);
+                }
+                yield value;
             }
             case CHOICE -> constant(target, field.choices(), sent, key);
             case TEXT_LIST -> {

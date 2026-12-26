@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
  *   <caption>The three shapes</caption>
  *   <tr><th>Who changes it</th><th>Declare with</th><th>You get</th><th>In the bot</th></tr>
  *   <tr><td>the person running the bot, in the Runner or the Parameters window</td><td>{@link #param}</td>
- *       <td>{@link ManagedParam}</td><td>{@code @Param public static boolean doSetup = true;}</td></tr>
+ *       <td>{@link ManagedParam}</td><td>{@code @Param.Shown public boolean doSetup() { return true; }}</td></tr>
  *   <tr><td>a window of your plugin, one value</td><td>{@link #method}</td><td>{@link ManagedMethod}</td>
  *       <td>{@code public static BotSettings settings() { return …; }}</td></tr>
  *   <tr><td>a window of your plugin, a set the user grows</td><td>{@link #openSet}</td>
@@ -55,8 +55,9 @@ import java.util.regex.Pattern;
  * <p><b>Where it goes.</b> {@code .in(SdkValue.Holder.SDK)} names the bot's class that holds it by a constant of the
  * holder enum your id enum names ({@link ManagedId}), so javac refuses another plugin's holder. The class is the
  * bot's and your plugin never compiles against it, so an UPPER_SNAKE constant stands for it: {@code SDK} for
- * {@code Sdk}, {@code LAUNCH_TARGETS} for {@code LaunchTargets}. A bot without one gets it under
- * {@code plugins/<a folder the host names after your plugin's artifactId>/}.
+ * {@code Sdk}, {@code LAUNCH_TARGETS} for {@code LaunchTargets}. A bot without one gets it in
+ * {@code plugins/<groupId>/<artifactId>/}, or {@code params/<groupId>/<artifactId>/} for a parameter's group: your
+ * plugin's coordinate, each part spelled as one package name.
  *
  * <p>Plain data, like every other contribution: a host reads the id as text and matches it itself, so no plugin
  * code runs while a file is drawn. Only the steps build one, so a new part is a new step and never a changed
@@ -114,8 +115,9 @@ public abstract sealed class ManagedValue<T> permits ManagedMethod, ManagedParam
     }
 
     /**
-     * <b>A parameter of your plugin's</b>: a {@code @Param} field in the bot that the person running it sets, and
-     * your plugin's runtime reads by its mark — {@code Bot.run(Sdk.class)} reads {@code Running.doSetup()}:
+     * <b>A parameter of your plugin's</b>: a method of a {@code @Param} group in the bot, whose value the person
+     * running it sets, and which your plugin's runtime reads by its mark — {@code Bot.run(Sdk.class)} reads
+     * {@code Running.doSetup()}:
      *
      * <pre>{@code
      * public static final ManagedParam<Boolean> DO_SETUP = ManagedValue.param(SdkValue.Id.DO_SETUP)
@@ -278,8 +280,8 @@ public abstract sealed class ManagedValue<T> permits ManagedMethod, ManagedParam
     }
 
     /**
-     * The class of the value — for an open set, of each member; for a parameter, the field's class, boxed when it
-     * is a primitive.
+     * The class of the value — for an open set, of each member; for a parameter, the class its method returns,
+     * boxed when it is a primitive.
      */
     public Class<T> type() {
         return type;

@@ -12,7 +12,8 @@ import java.util.Objects;
 
 /**
  * A during-a-run parameter a plugin asks the host to add to the bot's group ({@link PluginValues#addRunParameter}):
- * a method in {@code params/} and its starting copy that a run writes, {@code Progress.gold()} (2026-11-04).
+ * a method in {@code params/} whose value a run writes, {@code Progress.gold()} (2026-11-04). What the method returns is
+ * its starting value.
  *
  * <p>Only what the host cannot know is here: the group, the name, the starting value that gives the method its type,
  * and the plugin's own annotations on the method and on the group. No Java text crosses: an annotation is named by

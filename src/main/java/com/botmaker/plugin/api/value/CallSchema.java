@@ -3,7 +3,9 @@
 
 package com.botmaker.plugin.api.value;
 
+import java.lang.reflect.Array;
 import java.lang.reflect.Executable;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -267,18 +269,39 @@ public final class CallSchema<T> {
         return now;
     }
 
-    /** What {@code call} makes of {@code value} with {@code args}' values. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    /**
+     * What {@code call} makes of {@code value} with {@code args}' values, any number of them. What the call throws is
+     * thrown as it is; one that cannot be run here is {@link Expr.Unreadable}.
+     */
     private static Object invoke(Ref call, Object value, List<? extends Expr<?>> args) {
-        List<Object> values = new ArrayList<>();
-        for (Expr<?> arg : args) values.add(arg.value());
-        return switch (call) {
-            case Ref.Of1 one when values.isEmpty() -> one.call(value);
-            case Ref.Of2 two when values.size() == 1 -> two.call(value, values.get(0));
-            case Ref.Of3 three when values.size() == 2 -> three.call(value, values.get(0), values.get(1));
-            case Ref.Of4 four when values.size() == 3 -> four.call(value, values.get(0), values.get(1), values.get(2));
-            default -> throw new Expr.Unreadable("a call of more arguments than this schema runs", null);
-        };
+        if (!(Ref.resolve(call) instanceof Method method) || Modifier.isStatic(method.getModifiers())) {
+            throw new Expr.Unreadable("a call that is no step of a value", null);
+        }
+        try {
+            method.trySetAccessible();
+            return method.invoke(value, values(method, args));
+        } catch (InvocationTargetException thrown) {
+            if (thrown.getCause() instanceof RuntimeException own) throw own;
+            if (thrown.getCause() instanceof Error own) throw own;
+            throw new Expr.Unreadable(method.getName() + " threw " + thrown.getCause(), thrown.getCause());
+        } catch (IllegalAccessException | IllegalArgumentException failed) {
+            throw new Expr.Unreadable(method.getName() + " could not run: " + failed, failed);
+        }
+    }
+
+    /** {@code args}' values as {@code method} takes them: a varargs method's elements gathered into one array. */
+    private static Object[] values(Method method, List<? extends Expr<?>> args) {
+        Object[] values = args.stream().map(Expr::value).toArray();
+        if (!method.isVarArgs()) return values;
+        Class<?>[] parameters = method.getParameterTypes();
+        int fixed = parameters.length - 1;
+        // The array itself, as Ref.check takes one.
+        if (values.length == parameters.length && parameters[fixed].isAssignableFrom(args.get(fixed).type())) return values;
+        Object tail = Array.newInstance(parameters[fixed].getComponentType(), values.length - fixed);
+        for (int i = fixed; i < values.length; i++) Array.set(tail, i - fixed, values[i]);
+        Object[] gathered = Arrays.copyOf(values, parameters.length);
+        gathered[fixed] = tail;
+        return gathered;
     }
 
     private static <T> boolean evaluatesTo(Expr<T> expr, Object wanted) {

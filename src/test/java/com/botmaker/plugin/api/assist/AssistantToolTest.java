@@ -86,6 +86,10 @@ class AssistantToolTest {
         assertRefused(with(base, "x", 1.5), "'x' is a whole number");
         assertRefused(with(base, "x", 3_000_000_000L), "out of range");
         assertRefused(with(base, "y", 1e30), "'y' is a whole number");
+        for (Object endless : List.of("NaN", "Infinity", "-Infinity", "1e999", Double.NaN, Double.POSITIVE_INFINITY,
+                new java.math.BigDecimal("1e999"))) {
+            assertRefused(with(base, "scale", endless), "'scale' is a finite number, not " + endless);
+        }
         assertRefused(with(base, "y", new java.math.BigInteger("99999999999999999999")), "in range");
         assertFalse(CROP.invoke(with(base, "y", new java.math.BigInteger("9007199254740993")), null).isRefused());
         assertRefused(with(base, "shape", "star"), "one of [box, circle]");

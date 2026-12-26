@@ -18,8 +18,8 @@ import java.util.Optional;
  * A plugin's own values, as they are written in the bot's Java.
  *
  * <p>Each one is a method marked with the plugin's own annotation ({@code @SdkValue(SdkValue.Id.SETTINGS)},
- * meta-annotated {@link com.botmaker.plugin.api.managed.ManagedMarker}) in the bot's own source — the file its
- * template shipped, or the one {@link #create} wrote. Its id is
+ * meta-annotated {@link com.botmaker.plugin.api.managed.ManagedMarker}) in the bot's own source — in the file the
+ * host wrote when the plugin was added, or that {@link #create} wrote. Its id is
  * {@link com.botmaker.plugin.api.source.ManagedValue#idOf} that constant: the enum's binary name and the
  * constant's ({@code com.example.SdkValue$Id.SETTINGS}). The host finds the method by that id, works out its type
  * from the method's declared return type, and hands back a {@link ValueContext} over the expression the method
@@ -89,10 +89,11 @@ public interface PluginValues {
     /**
      * Writes the class that holds {@code value} when the project has none, and answers why not when it did not.
      *
-     * <p>The host creates {@code src/main/java/<bot package>/plugins/<last id segment>/<holder>.java} once —
+     * <p>The host creates {@code <holder>.java} in the bot's {@code plugins/<groupId>/<artifactId>/} package once, the
+     * plugin's coordinate with each part spelled as one package name ({@code com_example/my_plugin}) —
      * every method-shaped value of the declaring plugin with the same {@link ManagedValue#holder}, each
-     * returning its type's fresh value — and never overwrites a file that exists. From then on it is the
-     * user's, as a file a template shipped is. It does not edit {@code main}: the status line says what to add.
+     * returning the value it is declared to start as, else its type's fresh value — and never overwrites a file that
+     * exists. From then on it is the user's. It does not edit {@code main}: the status line says what to add.
      *
      * <p>Only the host can: it alone knows the bot's package and the grammar a fresh value is written in.
      * Empty when {@code value} is now there to {@link #open}, including when it already was.
@@ -527,9 +528,8 @@ public interface PluginValues {
      * {@code group} of the grouped set {@code set}, each as the method reference a bot writes,
      * {@code Collect::body}, in source order.
      *
-     * <p>What a plugin offers where a value names "the method that does this": the SDK's flow lists the methods
-     * that can be one activity's body. The reference is the text the value crosses as
-     * ({@code docs/architecture/two-strings.md}), compared and never parsed.
+     * <p>What a plugin offers where a value names "the method that does this". The reference is the text the value
+     * crosses as ({@code docs/architecture/two-strings.md}), compared and never parsed.
      */
     default List<String> methods(ManagedValue<?> set, String group) {
         return List.of();
@@ -545,7 +545,7 @@ public interface PluginValues {
 
     /** What a method of the bot's that a plugin's value names returns, besides a nested enum of a grouped set. */
     enum MethodShape {
-        /** {@code public static void method() {}}: what can be a flow's way home or its setup. */
+        /** {@code public static void method() {}}: a method that does something. */
         VOID,
         /**
          * {@code public static boolean method() { return false; }}, the author writing when it holds: what can say
@@ -622,8 +622,8 @@ public interface PluginValues {
     // ── a during-a-run parameter ────────────────────────────────────────────────────────────────────────
     //
     // What a run keeps between runs is a method of a group in the bot's params/ folder, value included. Only the host
-    // can add one, as only it writes params/ and its starting copy; only it can read one back and set it to its
-    // starting value. A parameter changed outside a run never crosses here.
+    // can add one, as only it writes params/; only it can read one back and set it to its starting value, what the
+    // method returns. A parameter changed outside a run never crosses here.
 
     /**
      * The bot's during-a-run parameters with their values and their age; none on a host with no project.
@@ -642,8 +642,8 @@ public interface PluginValues {
     }
 
     /**
-     * Adds the during-a-run parameter {@code write} to its group, in {@code params/} and the starting copy, creating
-     * the group when the bot has none of that name.
+     * Adds the during-a-run parameter {@code write} to its group, in {@code params/}, creating the
+     * group when the bot has none of that name.
      *
      * @return empty on success, else the sentence to show: the name is taken, the group is a plugin's, or nothing
      *         could be written
@@ -655,7 +655,8 @@ public interface PluginValues {
     /**
      * Sets the during-a-run parameter {@code name} of {@code group} back to its starting value, its time gone.
      *
-     * @return empty on success, else the sentence to show: there is no such parameter, or no starting copy
+     * @return empty on success, else the sentence to show: there is no such parameter, or its value could not be
+     *         set back
      */
     default Optional<String> forgetRunParameter(String group, String name) {
         return Optional.of(NO_SOURCE_TREE);

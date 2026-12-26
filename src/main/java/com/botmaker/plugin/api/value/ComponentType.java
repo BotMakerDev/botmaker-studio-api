@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * A type the host has to take apart and put back together, because the Java that writes one is a call.
  *
- * <p>{@code new Point(10, 20)}, {@code java.time.Duration.ofMillis(3000L)}, {@code Flow.of(…)}: the host
+ * <p>{@code new Point(10, 20)}, {@code java.time.Duration.ofMillis(3000L)}, {@code PictureTag.named("UI")}: the host
  * writes the call and reads it back, and this says what goes inside the brackets.
  *
  * <h2>Nothing here is a string function</h2>
@@ -31,9 +31,9 @@ import java.util.List;
  *
  * <p>The two questions are independent. {@code Point} is both — a person picks one, and its Java is a call.
  * An enum constant is a {@link PluginType} and nothing else: its Java is the constant's own name, which the
- * host writes without help. The SDK's {@code Activity}, {@code Edge} and {@code Limits} are the other way
- * round — parts of a {@code Flow}, never picked on their own — and making them extend {@link PluginType}
- * would owe each a {@code fresh()} and an {@code editor()} nothing would ever call.
+ * host writes without help. The SDK's {@code PictureTag} is the other way round — what a constant of its set of tags
+ * holds, never picked on its own — and making it extend {@link PluginType} would owe a {@code fresh()} and an
+ * {@code editor()} nothing would ever call.
  *
  * @param <T> the plugin's own type, which never crosses a classloader
  */
@@ -41,7 +41,7 @@ public interface ComponentType<T> {
 
     /**
      * <b>The way to declare a part</b> — a call inside a value that is never picked on its own, or a chain the
-     * host reads: {@code ComponentType.part(Flow.Edge.class).writtenAs(Flow::edge, Flow.Edge::from, …)}. See
+     * host reads: {@code ComponentType.part(PictureTag.class).writtenAs(PictureTag::named, PictureTag::name)}. See
      * {@link CallSteps}. A type whose own Java is a call is declared by {@link PluginType#value} instead, and
      * is its own component type.
      */

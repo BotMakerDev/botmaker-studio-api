@@ -12,13 +12,14 @@ import java.lang.reflect.Type;
 import java.util.function.Predicate;
 
 /**
- * A parameter of your plugin's, kept as a {@code @Param} field in the bot that the person running it sets:
- * {@code @SdkValue(SdkValue.Id.DO_SETUP) @Param(…) public static boolean doSetup = true;}. The host writes the field
- * when the holder lacks it and keeps its declaration (name, type, annotations) the plugin's; its value is edited like
- * any parameter's, in the Parameters window and the Runner. The bot reads the field itself, so nothing is claimed at
- * run time. Declared with {@link ManagedValue#param}.
+ * A parameter of your plugin's, kept as a method of a {@code @Param} group in the bot, whose value the person running
+ * it sets: {@code @SdkValue(SdkValue.Id.DO_SETUP) @Param.Shown(…) public boolean doSetup() { return true; }}. The host
+ * writes the method when the group lacks it, and puts back what its {@code @Param.Shown} says when it differs from the
+ * plugin's; its name and type stay as the bot has them. What it returns is the starting value, and the value of a run
+ * is edited like any parameter's, in the Parameters window and the Runner. The bot calls the method itself, so nothing
+ * is claimed at run time. Declared with {@link ManagedValue#param}.
  *
- * @param <T> the field's class, boxed when it is a primitive
+ * @param <T> the class the method returns, boxed when it is a primitive
  */
 public final class ManagedParam<T> extends ManagedValue<T> {
 
@@ -37,26 +38,26 @@ public final class ManagedParam<T> extends ManagedValue<T> {
     }
 
     /**
-     * The field's whole type, which {@link #type()} cannot say: {@code Set<Class<? extends Outcome>>},
+     * The whole type the method returns, which {@link #type()} cannot say: {@code Set<Class<? extends Outcome>>},
      * {@code boolean}.
      */
     public Type form() {
         return form;
     }
 
-    /** What the field is first set to; null is written as {@code null}. */
+    /** What the method first returns; null is written as its type's fresh value. */
     public T initial() {
         return initial;
     }
 
-    /** Its {@code @Param(description)}: the line beside it. */
+    /** Its {@code @Param.Shown(description)}: the line beside it. */
     public String description() {
         return description;
     }
 
     /**
      * Whether it applies to the bot {@code scope} reads: true without a condition, and for one whose condition
-     * throws. What the host asks before writing the field or listing it.
+     * throws. What the host asks before writing the method or listing it.
      */
     public boolean appliesIn(ParamScope scope) {
         if (applies == null) return true;
@@ -92,7 +93,7 @@ public final class ManagedParam<T> extends ManagedValue<T> {
         }
     }
 
-    /** After {@link Steps#in}: the field's type and first value. */
+    /** After {@link Steps#in}: the parameter's type and first value. */
     public static final class TypeStep {
 
         private final Key key;
@@ -104,8 +105,8 @@ public final class ManagedParam<T> extends ManagedValue<T> {
         }
 
         /**
-         * A field of the type {@code initial}'s method returns — generic arguments included, which a class
-         * literal cannot say — first set to what it returns. The method is called once, here.
+         * A parameter of the type {@code initial}'s method returns — generic arguments included, which a class
+         * literal cannot say — starting as what it returns. The method is called once, here.
          *
          * @param initial a method reference to a {@code static} method of no argument —
          *                {@code SdkParams::skip}, returning {@code Set<Class<? extends Outcome>>}
@@ -121,7 +122,7 @@ public final class ManagedParam<T> extends ManagedValue<T> {
         }
     }
 
-    /** After {@link TypeStep#startsAs}: what the field's {@code @Param} says. */
+    /** After {@link TypeStep#startsAs}: what the parameter's {@code @Param.Shown} says. */
     public static final class ShownStep<T> {
 
         private final Key key;
@@ -164,11 +165,11 @@ public final class ManagedParam<T> extends ManagedValue<T> {
          * This parameter, declared only while {@code applies} holds: {@code .when(scope -> scope.value(SETTINGS)
          * .map(s -> s.runIn() == Where.VM).orElse(false))}. The condition reads the bot's other values of this plugin
          * through the {@link ParamScope}, and anything about the computer — its system, what is installed — from the
-         * plugin's own code. While it does not hold, the host neither writes the field into a bot that lacks it nor
-         * lists it in the Parameters window or the Runner; a field already written stays, as the bot's Java.
+         * plugin's own code. While it does not hold, the host neither writes the method into a bot that lacks it nor
+         * lists it in the Parameters window or the Runner; a method already written stays, as the bot's Java.
          *
          * <p>So <b>the bot's own code must not read a conditional parameter by name</b>: on a bot whose condition
-         * never held, the field is not there. The plugin's runtime reads it by its mark, and a missing one is its
+         * never held, the method is not there. The plugin's runtime reads it by its mark, and a missing one is its
          * initial value.
          *
          * <p>A condition that throws counts as holding: a parameter shown that need not be costs less than one hidden

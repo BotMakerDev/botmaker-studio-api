@@ -22,10 +22,12 @@
  *
  * <p>One package per contribution surface below: {@code catalog} (the palette),
  * {@code slot} (editing one value), {@code toolbar} (a button), {@code source} (a plugin's values in the
- * bot's Java), {@code value} (the value vocabulary), {@code record} (what a recorded gesture writes),
- * {@code palette} (the curation annotations), {@code params} and {@code managed} (the two annotations on a
- * bot's own declarations) and {@code meta} ({@code @Migrate}, {@code @Refactor}). A new type goes in the
- * package of its surface, not at this root.
+ * bot's Java), {@code value} (the value vocabulary), {@code palette} (the steps that say what the palette offers),
+ * {@code managed} (the mark on the bot's declarations a plugin owns), {@code overlay} (what a plugin draws over the
+ * watched screen), {@code run} (a plugin's part in a run), {@code ask} (asking the bot's user), {@code assist} (the
+ * tools an assistant calls) and {@code meta} ({@code @Migrate}, {@code @Refactor}). A new type goes in the package of
+ * its surface, not at this root. A bot's own {@code @Param} is not here: it is {@code botmaker-bot-api}'s, which every
+ * bot has whatever its plugins.
  *
  * <h2>The one dependency</h2>
  * JavaFX, because a slot editor returns a {@code javafx.scene.Node}. That pins the platform to JavaFX

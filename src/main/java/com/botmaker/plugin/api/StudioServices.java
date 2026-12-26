@@ -96,7 +96,7 @@ public interface StudioServices {
      * The open project's bot as a running process — start, stop, its pid, and what it reports.
      *
      * <p>Host-only for the plainest reason on this interface: the host compiled the project, holds its
-     * resolved classpath and owns the process. See {@link Runs} for why telemetry crosses as text.
+     * resolved classpath and owns the process. See {@link Runs} for why telemetry crosses as bytes.
      *
      * <p>{@code default} rather than abstract, and {@link Runs#NONE} rather than {@code null}: a host that
      * does not run bots — the {@code botmaker} CLI's validator, a test harness — answers honestly without

@@ -23,6 +23,14 @@ is allowed to make. Additions arrive as `default` methods.
   empty line is asked again, as before.
 - **Merged palettes keep the problems of each** (`PaletteCatalog.mergedWith`), also of a palette that could not be built
   and offers nothing.
+- **`SlotContext.enclosingMethodSource()` is gone** (2026-12-26), a break: it named the bot's method around a slot as
+  text, for a flow's value, and flows went on 2026-11-09. An editor that asked which call it is in keeps
+  `enclosingExecutable()` and `parameter()`.
+- **A number an assistant's tool or a run is given is finite**: `NaN`, an infinity and a number too large for a `double`
+  are refused, naming the key.
+- **`CallSchema.set` takes a varargs call with any number of elements**, and checks a call of any number of arguments.
+- The Javadoc of the managed values, the packages, telemetry and component types says what is true now: a plugin's
+  parameter is a method of a `@Param` group, and its files are in `plugins/<groupId>/<artifactId>/`.
 
 ## [0.24.0] — 2026-12-21
 
