@@ -171,4 +171,43 @@ class AskTest {
         assertEquals(Optional.of(Answer.picks(List.of(0))), level.typed("1"));
         assertEquals(Optional.empty(), level.typed("Medium"));
     }
+
+    /** The console shows numbers beside the choices, so a number is one of those before it is a label. */
+    @Test
+    void aNumberTypedIsAPositionBeforeItIsALabel() {
+        Question rounds = Question.one("Rounds?", List.of("3", "5", "10"));
+        assertEquals(Optional.of(Answer.picks(List.of(2))), rounds.typed("3"));
+        assertEquals(Optional.of(Answer.picks(List.of(2))), rounds.typed("10"), "no tenth choice: its label");
+        assertEquals(Optional.empty(), rounds.typed("4"));
+        assertEquals(10, console("3\n", new ByteArrayOutputStream())
+                .picks(Question.Kind.ONE, "Rounds?", List.of(3, 5, 10), Ask::label).getFirst());
+    }
+
+    @Test
+    void theConsoleShowsAValuesStartAndABlankLineTakesIt() {
+        ByteArrayOutputStream shown = new ByteArrayOutputStream();
+        assertEquals(5, console("\n", shown).value("Rounds?", int.class, 5));
+        String printed = shown.toString(StandardCharsets.UTF_8);
+        assertTrue(printed.contains("Rounds? (a number; Enter for 5)"), printed);
+        assertEquals(7, console("7\n", new ByteArrayOutputStream()).value("Rounds?", int.class, 5));
+        assertEquals("a \"b\"", console(" \n", new ByteArrayOutputStream()).value("Name?", String.class, "a \"b\""));
+        assertEquals("", console("\n", new ByteArrayOutputStream()).value("Name?", String.class, ""));
+    }
+
+    @Test
+    void aStartIsShownAsAPersonSeesIt() {
+        ByteArrayOutputStream shown = new ByteArrayOutputStream();
+        assertEquals(true, console("\n", shown).value("Sell?", boolean.class, true));
+        assertEquals("a\nb", console("\n", shown).value("Text?", String.class, "a\nb"));
+        assertEquals("", console("\n", shown).value("Name?", String.class, ""));
+        String printed = shown.toString(StandardCharsets.UTF_8);
+        assertTrue(printed.contains("Sell? (yes/no; Enter for yes)"), printed);
+        assertTrue(printed.contains("Text? (Enter for \"a\\nb\")"), printed);
+        assertTrue(printed.contains("Name? (Enter for \"\")"), printed);
+    }
+
+    @Test
+    void aBlankLineAnswersNothingWithoutAStart() {
+        assertEquals(7, console("\n7\n", new ByteArrayOutputStream()).value("Rounds?", int.class, null));
+    }
 }

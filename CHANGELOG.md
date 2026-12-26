@@ -15,6 +15,15 @@ be read against it:** a plugin's compiled `.class` files cannot be rewritten by 
 that an already-built plugin cannot survive is a **major** change, and one that only a Studio major release
 is allowed to make. Additions arrive as `default` methods.
 
+## [Unreleased]
+
+- **A number typed for a choice is its position first**: of the choices 3, 5 and 10, `3` is the third one, as the
+  console numbers them. A number that is no position is still read as a label (`Question.typed`).
+- **`Ask.value(prompt, type, start)` shows its start on the console**, and an empty line takes it. Without a start, an
+  empty line is asked again, as before.
+- **Merged palettes keep the problems of each** (`PaletteCatalog.mergedWith`), also of a palette that could not be built
+  and offers nothing.
+
 ## [0.24.0] — 2026-12-21
 
 - **A plugin says what its showcase bot holds** (2026-12-19, plan `2026-12-19-plugin-window-guidance.md` phase 6).

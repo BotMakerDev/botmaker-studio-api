@@ -13,6 +13,7 @@ declared method of an offered class is offered unless a step says otherwise, gro
   host cannot link, into the catalog's one problem; a facade whose members cannot be read (`LinkageError` from an
   optional dependency the host did not resolve) is collected into **`problems()`** and the rest of the catalog
   is built. **No malformed catalog may be the reason a project will not open.**
+  `mergedWith` keeps the problems of both sides, and a host logs each plugin's once.
 - **Member order is the class file's, not `getDeclaredMethods()`'s.** `SourceOrder` parses the constant pool
   and methods table to recover the author's ordering; every failure path returns an empty list and the
   caller sorts alphabetically. **Reflection promises no order** — where order matters to a human, recover the

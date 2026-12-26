@@ -223,4 +223,19 @@ class PaletteCatalogTest {
         assertTrue(pointer.offered());
         assertEquals("demo", pointer.category().id());
     }
+
+    /** A palette that could not be built holds its problem and no class: merging it is how a host learns of it. */
+    @Test
+    void mergingKeepsTheProblemsOfACatalogThatOffersNothing() {
+        PaletteCatalog failed = new PaletteCatalog(List.of(), List.of("declares no palette"));
+        PaletteCatalog offered = new PaletteCatalog(
+                PaletteCatalog.of(PaletteSteps.of().offer(Pointer.class, Category.of("demo"))).facades(),
+                List.of("two labels"));
+
+        assertEquals(List.of("declares no palette"), PaletteCatalog.empty().mergedWith(failed).problems());
+        assertEquals(List.of("two labels", "declares no palette"), offered.mergedWith(failed).problems());
+        assertEquals(List.of("declares no palette", "two labels"), failed.mergedWith(offered).problems());
+        assertEquals(offered.facades(), failed.mergedWith(offered).facades());
+        assertEquals(offered.facades(), offered.mergedWith(failed).facades());
+    }
 }

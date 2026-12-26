@@ -130,14 +130,15 @@ public final class Question {
 
     /**
      * The answer a line of text gives a {@link #plain()} value ({@code 12}, {@code yes}, any text), or the positions
-     * a person typed for a choice, from 1 ({@code 2,1}), or one choice's label, case aside ({@code easy}); empty when
-     * the text does not answer this question.
+     * a person typed for a choice, from 1 ({@code 2,1}), else one choice's label, case aside ({@code easy}); empty when
+     * the text does not answer this question. A number is a position first: of the choices 3, 5 and 10, {@code 3} is
+     * the third one, and {@code 10}, no position here, the one labelled so.
      */
     public Optional<Answer> typed(String text) {
         if (text == null) return Optional.empty();
         return switch (kind) {
             case VALUE -> Plain.literal(type, text).map(Answer::value);
-            case ONE, ORDERED -> labelled(text.strip()).or(() -> Answer.typedPicks(text)).flatMap(this::checked);
+            case ONE, ORDERED -> Answer.typedPicks(text).flatMap(this::checked).or(() -> labelled(text.strip()));
             case UNKNOWN -> Optional.empty();
         };
     }

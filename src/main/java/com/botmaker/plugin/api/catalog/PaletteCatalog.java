@@ -139,13 +139,14 @@ public record PaletteCatalog(List<FacadeEntry> facades, List<String> problems) {
      * appended to the ones already there rather than replacing them.
      *
      * <p>This is how a host composes several plugins into one palette. It is deliberately additive: a plugin
-     * curates its own surface and has no business removing another's.
+     * curates its own surface and has no business removing another's. The {@link #problems()} of both are kept, this
+     * one's first, also those of a catalog that offers nothing: one that could not be built says so there only.
      */
     public PaletteCatalog mergedWith(PaletteCatalog other) {
-        if (other.isEmpty()) {
+        if (other.isEmpty() && other.problems().isEmpty()) {
             return this;
         }
-        if (isEmpty()) {
+        if (isEmpty() && problems.isEmpty()) {
             return other;
         }
         Map<Class<?>, FacadeEntry> merged = new LinkedHashMap<>();

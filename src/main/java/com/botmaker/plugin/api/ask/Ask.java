@@ -43,7 +43,7 @@ public final class Ask {
         return Asking.found().value(prompt, type, null);
     }
 
-    /** A value of {@code type}, offered {@code start} first. */
+    /** A value of {@code type}, offered {@code start} first: on the console, what an empty line answers. */
     public static <T> T value(String prompt, Class<T> type, T start) {
         return Asking.found().value(prompt, type, start);
     }
@@ -144,7 +144,7 @@ public final class Ask {
         }
 
         /**
-         * Asks until the line typed answers {@code question}.
+         * Asks until the line typed answers {@code question}; a blank one takes the value's start, when it has one.
          *
          * @throws UnsupportedOperationException for a value no line of text answers
          * @throws CancellationException at the end of the input: nobody is there to answer
@@ -172,6 +172,7 @@ public final class Ask {
                     line = null;
                 }
                 if (line == null) throw new CancellationException("cancelled: " + question.prompt());
+                if (line.isBlank() && question.startTyped().isPresent()) return question.start().map(Answer::value);
                 Optional<Answer> typed = question.typed(line);
                 if (typed.isPresent()) return typed;
             }
@@ -181,13 +182,26 @@ public final class Ask {
             return switch (question.kind()) {
                 case ONE -> " (its number)";
                 case ORDERED -> " (numbers, first first: 2,1)";
-                case VALUE -> switch (question.type()) {
-                    case "boolean", "java.lang.Boolean" -> " (yes/no)";
-                    case "java.lang.String" -> "";
-                    default -> " (a number)";
-                };
+                case VALUE -> valueHint(question);
                 case UNKNOWN -> "";
             };
+        }
+
+        /** What a value's line may hold, and what a blank one takes: {@code (a number; Enter for 5)}. */
+        private static String valueHint(Question question) {
+            String kind = switch (question.type()) {
+                case "boolean", "java.lang.Boolean" -> "yes/no";
+                case "java.lang.String" -> "";
+                default -> "a number";
+            };
+            // A text as its literal: an empty one, spaces and a new line are seen, on one line.
+            String start = question.startTyped().map(typed -> "Enter for " + switch (question.type()) {
+                case "boolean", "java.lang.Boolean" -> typed.equals("true") ? "yes" : "no";
+                case "java.lang.String" -> question.start().orElse(typed);
+                default -> typed;
+            }).orElse("");
+            String hint = kind + (kind.isEmpty() || start.isEmpty() ? "" : "; ") + start;
+            return hint.isEmpty() ? "" : " (" + hint + ")";
         }
     }
 
