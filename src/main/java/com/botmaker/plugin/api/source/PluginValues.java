@@ -633,6 +633,16 @@ public interface PluginValues {
     }
 
     /**
+     * Who a run of the bot started now would play as (2026-12-27): the value of its identity parameter on this PC, else
+     * its author's default. A run a pool deals an identity to is another. Empty for a bot with no such parameter, one
+     * set to no identity, a bot not compiled yet, and on a host with no project. It reads the bot's files: call it off
+     * the window's thread.
+     */
+    default Optional<BotIdentity> identity() {
+        return Optional.empty();
+    }
+
+    /**
      * The during-a-run parameter {@code named} names, an expression a host gave ({@code StudioServices.reference},
      * {@code StudioServices.parameters}): its type, value and age, found by the host's own reading, never by a label.
      * Empty for an expression naming none, or a parameter that does not change during a run.

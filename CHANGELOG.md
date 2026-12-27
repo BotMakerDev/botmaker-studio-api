@@ -17,6 +17,9 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+- **A plugin's window learns who the bot is set to play as** (2026-12-27): `PluginValues.identity()`, `default`, gives a
+  `BotIdentity`: the code a run of that account reads from bot-api's `RunIdentity`, and the words for the window.
+
 - **A number typed for a choice is its position first**: of the choices 3, 5 and 10, `3` is the third one, as the
   console numbers them. A number that is no position is still read as a label (`Question.typed`).
 - **`Ask.value(prompt, type, start)` shows its start on the console**, and an empty line takes it. Without a start, an
