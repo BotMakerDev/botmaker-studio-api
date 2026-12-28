@@ -258,6 +258,28 @@ class PluginPoolTest {
     }
 
     @Test
+    void aCandidateIsListedByThePoolsWords() {
+        PluginPool<String> once = PluginPool.fills(DEVICE).from(PluginPoolTest::devices);
+        PluginPool<String> saying = once.saying(device -> switch (device) {
+            case "pc-1" -> " Farm\n  one ";
+            case "pc-2" -> " ";
+            case "pc-3" -> throw new IllegalStateException("unread");
+            default -> null;
+        });
+
+        assertEquals(Optional.empty(), once.said("pc-1"), "a step returns a new pool");
+        assertEquals(Optional.of("Farm one"), saying.said("pc-1"), "one line");
+        assertEquals(Optional.empty(), saying.said("pc-2"), "blank reads as none");
+        assertEquals(Optional.empty(), saying.said("pc-4"));
+        assertThrows(IllegalStateException.class, () -> saying.said("pc-3"), "not caught");
+        assertEquals(Optional.of("Farm one"), saying.narrowedBy(PluginPoolTest::linked)
+                .offering((s, services) -> List.of()).sharing(device -> 1).claiming((d, s) -> List.of())
+                .noting((d, p, s) -> null).lentToCalls().said("pc-1"), "the later steps keep it");
+        assertTrue(once.lentToCalls().saying(device -> "x").isLentToCalls(), "it keeps the others");
+        assertThrows(NullPointerException.class, () -> once.saying(null));
+    }
+
+    @Test
     void poolsAreDeclaredByHolderInTheOrderARowIsDealt() {
         StudioPlugin plugin = new DeclaredPlugin(StudioPlugin.declare().pools(Pools.class).pools(Pools.class)) {};
         assertEquals(List.of(Pools.ACCOUNTS, Pools.DEVICES), plugin.pools());

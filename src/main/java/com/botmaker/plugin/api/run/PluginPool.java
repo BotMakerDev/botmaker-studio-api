@@ -161,6 +161,18 @@ public final class PluginPool<T> {
         String note(T candidate, Picks picks, StudioServices services);
     }
 
+    /**
+     * Says what the user reads for a candidate where one is picked by hand (2026-12-28), such as a parameter on the
+     * phone: {@code "MEmu_1 on this PC"}. Asked for every candidate of the list, with no JavaFX: answer fast, and
+     * start nothing.
+     */
+    @FunctionalInterface
+    public interface Saying<T> {
+
+        /** The words for {@code candidate}, one line; {@code null} or blank reads as none. Never a secret. */
+        String words(T candidate);
+    }
+
     /** How far a pool falls short of the runs asked for. Implemented by the host. */
     public interface Shortfall {
 
@@ -180,9 +192,12 @@ public final class PluginPool<T> {
     private final Claiming<T> claiming;
     private final Noting<T> noting;
     private final boolean lent;
+    private final Saying<T> saying;
 
     private PluginPool(ManagedParam<T> parameter, Class<T> type, Candidates<T> candidates, Narrowing<T> narrowing,
-                       Offers offers, Sharing<T> sharing, Claiming<T> claiming, Noting<T> noting, boolean lent) {
+                       Offers offers, Sharing<T> sharing, Claiming<T> claiming, Noting<T> noting, boolean lent,
+                       Saying<T> saying) {
+        this.saying = saying;
         this.lent = lent;
         this.sharing = sharing;
         this.claiming = claiming;
@@ -237,7 +252,7 @@ public final class PluginPool<T> {
          */
         public PluginPool<T> from(Candidates<T> candidates) {
             return new PluginPool<>(parameter, type, Objects.requireNonNull(candidates, "candidates"), null, null,
-                    null, null, null, false);
+                    null, null, null, false, null);
         }
     }
 
@@ -249,7 +264,7 @@ public final class PluginPool<T> {
      */
     public PluginPool<T> narrowedBy(Narrowing<T> narrowing) {
         return new PluginPool<>(parameter, type, candidates, Objects.requireNonNull(narrowing, "narrowing"), offers,
-                sharing, claiming, noting, lent);
+                sharing, claiming, noting, lent, saying);
     }
 
     /**
@@ -260,7 +275,7 @@ public final class PluginPool<T> {
      */
     public PluginPool<T> offering(Offers offers) {
         return new PluginPool<>(parameter, type, candidates, narrowing, Objects.requireNonNull(offers, "offers"),
-                sharing, claiming, noting, lent);
+                sharing, claiming, noting, lent, saying);
     }
 
     /**
@@ -271,7 +286,7 @@ public final class PluginPool<T> {
      */
     public PluginPool<T> sharing(Sharing<T> sharing) {
         return new PluginPool<>(parameter, type, candidates, narrowing, offers,
-                Objects.requireNonNull(sharing, "sharing"), claiming, noting, lent);
+                Objects.requireNonNull(sharing, "sharing"), claiming, noting, lent, saying);
     }
 
     /**
@@ -282,7 +297,7 @@ public final class PluginPool<T> {
      */
     public PluginPool<T> claiming(Claiming<T> claiming) {
         return new PluginPool<>(parameter, type, candidates, narrowing, offers, sharing,
-                Objects.requireNonNull(claiming, "claiming"), noting, lent);
+                Objects.requireNonNull(claiming, "claiming"), noting, lent, saying);
     }
 
     /**
@@ -293,7 +308,7 @@ public final class PluginPool<T> {
      */
     public PluginPool<T> noting(Noting<T> noting) {
         return new PluginPool<>(parameter, type, candidates, narrowing, offers, sharing, claiming,
-                Objects.requireNonNull(noting, "noting"), lent);
+                Objects.requireNonNull(noting, "noting"), lent, saying);
     }
 
     /**
@@ -304,7 +319,19 @@ public final class PluginPool<T> {
      * parameters of the type are each dealt their own pick, and this step changes nothing there.
      */
     public PluginPool<T> lentToCalls() {
-        return new PluginPool<>(parameter, type, candidates, narrowing, offers, sharing, claiming, noting, true);
+        return new PluginPool<>(parameter, type, candidates, narrowing, offers, sharing, claiming, noting, true, saying);
+    }
+
+    /**
+     * This pool, its candidates listed by the words {@link Saying} gives: {@code .saying(PoolWords::place)}. Without it
+     * a host shows the Java the candidate is written as. The words are for reading only: what is picked is written into
+     * the bot as the value itself.
+     *
+     * @throws NullPointerException for none
+     */
+    public PluginPool<T> saying(Saying<T> saying) {
+        return new PluginPool<>(parameter, type, candidates, narrowing, offers, sharing, claiming, noting, lent,
+                Objects.requireNonNull(saying, "saying"));
     }
 
     /** Whether this pool's pick is lent to the bots the run calls ({@link #lentToCalls}). */
@@ -319,7 +346,19 @@ public final class PluginPool<T> {
      */
     public Optional<String> noteOn(T candidate, Picks picks, StudioServices services) {
         if (noting == null) return Optional.empty();
-        String words = noting.note(candidate, picks == null ? Picks.NONE : picks, services);
+        return oneLine(noting.note(candidate, picks == null ? Picks.NONE : picks, services));
+    }
+
+    /**
+     * What the user reads for {@code candidate}, as the host reads it: empty without a {@link #saying}, and for a
+     * {@code null} or blank answer; else the words on one line. A saying that throws is not caught: the host says that
+     * the choices could not be read, with your plugin named.
+     */
+    public Optional<String> said(T candidate) {
+        return saying == null ? Optional.empty() : oneLine(saying.words(candidate));
+    }
+
+    private static Optional<String> oneLine(String words) {
         return words == null || words.isBlank() ? Optional.empty()
                 : Optional.of(words.strip().replaceAll("\\s+", " "));
     }

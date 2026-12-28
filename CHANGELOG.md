@@ -17,6 +17,8 @@ is allowed to make. Additions arrive as `default` methods.
 
 ## [Unreleased]
 
+- **A pool says its candidates in words** (2026-12-28): `PluginPool.saying` gives what a person reads for each one where
+  it is picked by hand, as on the phone, and `said` reads it. Without it the Java of the value is shown. An addition.
 - **A plugin's window learns who the bot is set to play as** (2026-12-27): `PluginValues.identity()`, `default`, gives a
   `BotIdentity`: the code a run of that account reads from bot-api's `RunIdentity`, and the words for the window.
 
